@@ -75,6 +75,19 @@ public class ArticleController {
     }
 
     /**
+     * 邻近文章（上一篇 / 下一篇）。
+     *
+     * <p>按发布时间倒序排列，所以「上一篇」= 时间更早的那篇，
+     * 「下一篇」= 时间更晚的那篇。首页列表也是倒序，保持一致。
+     *
+     * <p>用 lazy 加载，失败不影响详情页主流程。
+     */
+    @GetMapping("/articles/{slug}/neighbors")
+    public NeighborResponse neighbors(@PathVariable String slug) {
+        return service.getNeighbors(slug);
+    }
+
+    /**
      * 所有标签。
      */
     @GetMapping("/tags")

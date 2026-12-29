@@ -1,5 +1,8 @@
 <template>
   <div class="page">
+    <!-- 阅读进度条 -->
+    <div class="reading-progress" :style="{ width: `${progress * 100}%` }" />
+
     <!-- 加载中 -->
     <div v-if="pending" class="state">加载中…</div>
 
@@ -13,38 +16,83 @@
     </div>
 
     <!-- 正常渲染 -->
-    <article v-else class="article-detail">
-      <header class="detail-header">
-        <div class="article-meta">
-          <time>{{ formatDate(article.publishedAt) }}</time>
-          <span class="dot">·</span>
-          <span>{{ article.viewCount }} 次阅读</span>
-        </div>
+    <div v-else class="article-layout">
+      <article class="article-detail">
+        <header class="detail-header">
+          <div class="article-meta">
+            <time>{{ formatDate(article.publishedAt) }}</time>
+            <span class="dot">·</span>
+            <span>{{ readMinutes }} 分钟阅读</span>
+            <span class="dot">·</span>
+            <span>{{ article.viewCount }} 次阅读</span>
+          </div>
 
-        <h1>{{ article.title }}</h1>
+          <h1>{{ article.title }}</h1>
 
-        <p v-if="article.summary" class="detail-summary">
-          {{ article.summary }}
-        </p>
+          <p v-if="article.summary" class="detail-summary">
+            {{ article.summary }}
+          </p>
 
-        <div v-if="article.tags.length" class="article-tags">
-          <span v-for="t in article.tags" :key="t" class="badge">#{{ t }}</span>
-        </div>
-      </header>
+          <div v-if="article.tags.length" class="article-tags">
+            <span v-for="t in article.tags" :key="t" class="badge">#{{ t }}</span>
+          </div>
+        </header>
 
-      <!-- Markdown 正文 -->
-      <!-- eslint-disable-next-line vue/no-v-html -->
-      <div class="prose" v-html="html" />
+        <!-- 目录（仅长文显示） -->
+        <nav v-if="toc.length >= 3" class="toc">
+          <div class="toc-title">目录</div>
+          <ul>
+            <li
+              v-for="item in toc"
+              :key="item.id"
+              :class="{ 'toc-h3': item.level === 3 }"
+            >
+              <a :href="`#${item.id}`" @click.prevent="scrollTo(item.id)">
+                {{ item.text }}
+              </a>
+            </li>
+          </ul>
+        </nav>
 
-      <footer class="detail-footer">
-        <NuxtLink to="/" class="btn btn-ghost">← 返回首页</NuxtLink>
-      </footer>
-    </article>
+        <!-- Markdown 正文 -->
+        <!-- eslint-disable-next-line vue/no-v-html -->
+        <div ref="proseEl" class="prose" v-html="html" />
+
+        <!-- 上一篇 / 下一篇 -->
+        <nav v-if="prevArticle || nextArticle" class="article-nav">
+          <div class="nav-item">
+            <template v-if="prevArticle">
+              <span class="nav-label">← 上一篇</span>
+              <NuxtLink :to="`/article/${prevArticle.slug}`">
+                {{ prevArticle.title }}
+              </NuxtLink>
+            </template>
+          </div>
+          <div class="nav-item nav-item-right">
+            <template v-if="nextArticle">
+              <span class="nav-label">下一篇 →</span>
+              <NuxtLink :to="`/article/${nextArticle.slug}`">
+                {{ nextArticle.title }}
+              </NuxtLink>
+            </template>
+          </div>
+        </nav>
+
+        <footer class="detail-footer">
+          <NuxtLink to="/" class="btn btn-ghost">← 返回首页</NuxtLink>
+        </footer>
+      </article>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { renderMarkdown } from '~/composables/useMarkdown'
+import {
+  renderMarkdown,
+  extractToc,
+  estimateReadMinutes
+} from '~/composables/useMarkdown'
+import { useReadingProgress } from '~/composables/useReadingProgress'
 
 const route = useRoute()
 const slug = computed(() => route.params.slug as string)
@@ -59,12 +107,68 @@ const { data, pending, error } = await useFetch(`/api/articles/${slug.value}`, {
 
 const article = computed(() => data.value ?? null)
 
+// 拉邻近文章（上一篇/下一篇），失败不影响主流程
+const { data: navData } = await useFetch<{ prev: any; next: any }>(
+  `/api/articles/${slug.value}/neighbors`,
+  {
+    key: `article-nav-${slug.value}`,
+    baseURL: apiBase,
+    lazy: true,
+    onResponseError: () => {}
+  }
+)
+
+const prevArticle = computed(() => navData.value?.prev ?? null)
+const nextArticle = computed(() => navData.value?.next ?? null)
+
 // 标题用文章自己的标题
 useHead({
-  title: () => article.value?.title ?? '文章不存在'
+  title: () => article.value?.title ?? '文章不存在',
+  meta: [
+    {
+      name: 'description',
+      content: () => article.value?.summary ?? ''
+    },
+    { property: 'og:type', content: 'article' },
+    { property: 'og:title', content: () => article.value?.title ?? '' },
+    { property: 'og:description', content: () => article.value?.summary ?? '' }
+  ]
 })
 
 const html = computed(() => renderMarkdown(article.value?.content ?? ''))
+const toc = computed(() => extractToc(article.value?.content ?? ''))
+const readMinutes = computed(() => estimateReadMinutes(article.value?.content ?? ''))
+
+const { progress } = useReadingProgress()
+
+const proseEl = ref<HTMLElement | null>(null)
+
+/**
+ * 给正文里的标题加上锚点 id，让目录能跳过去。
+ *
+ * marked 默认不生成 id（防 XSS），所以这里手动加。
+ * 只在客户端执行，避免 SSR/客户端 DOM 不一致。
+ */
+onMounted(() => {
+  if (!proseEl.value || !toc.value.length) return
+  const headings = proseEl.value.querySelectorAll('h2, h3')
+  const map = new Map<string, string>()
+  toc.value.forEach((t) => map.set(t.text, t.id))
+
+  headings.forEach((el) => {
+    const text = el.textContent?.trim() ?? ''
+    const id = map.get(text)
+    if (id && !el.id) el.id = id
+  })
+})
+
+function scrollTo(id: string) {
+  if (!import.meta.client) return
+  const el = document.getElementById(id)
+  if (!el) return
+  const top = el.getBoundingClientRect().top + window.scrollY - 70
+  window.scrollTo({ top, behavior: 'smooth' })
+}
 
 function formatDate(iso: string | null): string {
   if (!iso) return ''

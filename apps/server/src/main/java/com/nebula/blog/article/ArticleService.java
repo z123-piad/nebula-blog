@@ -114,6 +114,33 @@ public class ArticleService {
     }
 
     /**
+     * 邻近文章。
+     *
+     * <p>按 publishedAt 排序：
+     * <ul>
+     *   <li>prev = 时间更早的那篇（publishedAt < 当前）</li>
+     *   <li>next = 时间更晚的那篇（publishedAt > 当前）</li>
+     * </ul>
+     */
+    @Transactional(readOnly = true)
+    public NeighborResponse getNeighbors(String slug) {
+        Article current = repository.findBySlugAndStatus(slug, Article.Status.PUBLISHED)
+                .orElseThrow(() -> new ArticleNotFoundException(slug));
+
+        ArticleResponse prev = repository.findFirstByStatusAndPublishedAtBeforeOrderByPublishedAtDesc(
+                        Article.Status.PUBLISHED, current.getPublishedAt())
+                .map(ArticleResponse::summaryOf)
+                .orElse(null);
+
+        ArticleResponse next = repository.findFirstByStatusAndPublishedAtAfterOrderByPublishedAtAsc(
+                        Article.Status.PUBLISHED, current.getPublishedAt())
+                .map(ArticleResponse::summaryOf)
+                .orElse(null);
+
+        return new NeighborResponse(prev, next);
+    }
+
+    /**
      * 阅读量自增。单独抽出来是因为它是一个写操作，
      * 即使只是 +1 也应该有独立的事务边界。
      */

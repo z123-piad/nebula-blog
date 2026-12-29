@@ -128,6 +128,60 @@ import { renderMarkdown } from '~/composables/useMarkdown'
 
 ---
 
+## 2026-12-29 — M1 打磨：阅读体验增强
+
+在 M1 跑通之后做了一轮打磨，重点是**阅读体验**。
+
+### 新增功能
+
+| 功能 | 实现 |
+|---|---|
+| 阅读进度条 | `useReadingProgress.ts`，rAF 节流，固定页面顶部 |
+| 文章目录（TOC） | `extractToc()` 从 Markdown 提取 h2/h3，长文（≥3 个标题）才显示 |
+| 阅读时长 | `estimateReadMinutes()`，中文 400 字/分 + 英文 200 词/分 |
+| 上一篇/下一篇 | 后端 `/neighbors` 端点 + 前端 lazy 加载 |
+| 暗色/亮色主题 | `useTheme.ts`，CSS 变量切换，localStorage 持久化 |
+| 草稿自动保存 | 每 3 秒存 localStorage，刷新不丢 |
+| SEO meta | 文章页 title/description/og:* |
+
+### 坑：package-private record 跨类不可见
+
+```java
+// ArticleController.java 里
+record NeighborResponse(ArticleResponse prev, ArticleResponse next) {}
+
+// ArticleService.java 里引用 → 编译错误
+public ArticleController.NeighborResponse getNeighbors(...)  // ✗ 找不到符号
+```
+
+**原因**：Java 的 package-private（无修饰符）只在**同包同编译单元**内可见。
+嵌套在 Controller 里的 record，Service 虽然同包，但作为**嵌套类型**需要通过
+`Outer.Inner` 引用，而编译器对 package-private 嵌套类型的跨文件访问处理不一致。
+
+**解决**：单独开一个文件 `NeighborResponse.java`，public record。
+
+**教训**：跨层共享的 DTO 不要嵌套在某一层里，单独成文件。嵌套类型会让
+依赖方向变模糊（Service 依赖 Controller 是反的）。
+
+### TOC 锚点：marked 默认不生成 id
+
+`marked` 出于 XSS 防护，默认不给标题加 `id`。所以目录点击跳不过去。
+
+**解决**：客户端 `onMounted` 后手动给 `h2/h3` 加 id，
+用 `extractToc` 生成的 id 做映射（同名标题加序号去重）。
+
+**为什么不在 SSR 阶段做**：SSR 和客户端的 DOM 必须一致，否则 hydration 报错。
+
+### 主题切换的 hydration 坑
+
+`localStorage` 在 SSR 期间不可访问。如果 `useTheme` 在 setup 阶段就读，
+服务端渲染的是默认主题，客户端读到的是用户偏好，两边不一致 → hydration mismatch。
+
+**解决**：setup 阶段只设默认值，`onMounted` 里再读 localStorage 并应用。
+代价是首帧会闪一下默认主题 —— 对博客可接受。
+
+---
+
 ## 待记录
 
 - M2 用户系统

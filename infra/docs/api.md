@@ -110,6 +110,34 @@ curl "http://localhost:8088/api/articles?tag=java&page=1&size=5"
 
 ---
 
+### GET /api/articles/{slug}/neighbors
+
+获取当前文章的上一篇 / 下一篇。
+
+按发布时间排序：`prev` 是时间更早的那篇，`next` 是时间更晚的那篇。
+首页列表也是倒序，保持一致。
+
+**响应**
+
+```json
+{
+  "prev": { "slug": "...", "title": "...", ... },
+  "next": { "slug": "...", "title": "...", ... }
+}
+```
+
+没有相邻文章时对应字段为 `null`。
+
+**示例**
+
+```bash
+curl "http://localhost:8088/api/articles/java-25-what-is-new/neighbors"
+```
+
+> 前端用 lazy 加载调这个接口，失败不影响详情页主流程。
+
+---
+
 ### POST /api/articles
 
 创建文章。

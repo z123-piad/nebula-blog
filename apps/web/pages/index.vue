@@ -71,6 +71,8 @@
         <div class="article-meta">
           <time>{{ formatDate(a.publishedAt) }}</time>
           <span class="dot">·</span>
+          <span>{{ readMinutes(a.content || '') }} 分钟阅读</span>
+          <span class="dot">·</span>
           <span>{{ a.viewCount }} 次阅读</span>
         </div>
 
@@ -115,7 +117,7 @@
 </template>
 
 <script setup lang="ts">
-import { extractExcerpt } from '~/composables/useMarkdown'
+import { extractExcerpt, estimateReadMinutes } from '~/composables/useMarkdown'
 
 const config = useRuntimeConfig()
 const apiBase = config.public.apiBase as string
@@ -153,6 +155,17 @@ const articles = computed(() => data.value?.content ?? [])
 const totalPages = computed(() => data.value?.totalPages ?? 0)
 const tags = computed(() => tagData.value ?? [])
 
+// SEO
+useHead({
+  title: 'Nebula Blog',
+  meta: [
+    {
+      name: 'description',
+      content: '用最新技术栈从零搭建的个人博客 —— Spring Boot 3.5.3 + Java 25 + Nuxt 4'
+    }
+  ]
+})
+
 // ---- 交互 ----
 function gotoPage(p: number) {
   page.value = Math.max(0, p)
@@ -174,6 +187,11 @@ function clearSearch() {
 function selectTag(tag: string) {
   activeTag.value = tag
   page.value = 0
+}
+
+/** 阅读时长估算（分钟） */
+function readMinutes(content: string): number {
+  return estimateReadMinutes(content)
 }
 
 /** 把 ISO 时间格式化成 "2026-12-29" */

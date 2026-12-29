@@ -1,5 +1,5 @@
 <template>
-  <div class="layout">
+  <div class="layout" :data-theme="theme">
     <header class="header">
       <div class="container">
         <NuxtLink to="/" class="logo">🌌 Nebula Blog</NuxtLink>
@@ -7,6 +7,13 @@
         <nav class="nav">
           <NuxtLink to="/">首页</NuxtLink>
           <NuxtLink to="/about">关于</NuxtLink>
+          <button
+            class="theme-toggle"
+            :title="theme === 'dark' ? '切换到亮色' : '切换到暗色'"
+            @click="toggle"
+          >
+            {{ theme === 'dark' ? '☀️' : '🌙' }}
+          </button>
           <NuxtLink to="/write" class="nav-write">✍️ 写文章</NuxtLink>
         </nav>
       </div>
@@ -31,4 +38,5 @@
 
 <script setup lang="ts">
 const year = new Date().getFullYear()
+const { theme, toggle } = useTheme()
 </script>

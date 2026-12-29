@@ -49,4 +49,18 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
     Page<Article> searchPublished(@Param("keyword") String keyword,
                                   @Param("tag") String tag,
                                   Pageable pageable);
+
+    /**
+     * 找时间更早的最近一篇已发布文章（上一篇）。
+     *
+     * <p>用 First...By 而不是 JPQL，因为这是简单查询，方法名可读。
+     */
+    Optional<Article> findFirstByStatusAndPublishedAtBeforeOrderByPublishedAtDesc(
+            Article.Status status, java.time.Instant publishedAt);
+
+    /**
+     * 找时间更晚的最近一篇已发布文章（下一篇）。
+     */
+    Optional<Article> findFirstByStatusAndPublishedAtAfterOrderByPublishedAtAsc(
+            Article.Status status, java.time.Instant publishedAt);
 }
