@@ -1,0 +1,4 @@
+{
+  // https://go.nuxt.dev/preset-typescript
+  "extends": "./.nuxt/tsconfig.json"
+}
