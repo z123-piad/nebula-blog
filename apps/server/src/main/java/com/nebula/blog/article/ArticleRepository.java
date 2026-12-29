@@ -1,0 +1,52 @@
+package com.nebula.blog.article;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.util.Optional;
+
+/**
+ * 文章仓储。
+ *
+ * <p>只暴露业务真正需要的查询方法，避免「把 JPA 当 ORM 全量暴露」的反模式。
+ *
+ * @author nebula
+ */
+@Repository
+public interface ArticleRepository extends JpaRepository<Article, Long> {
+
+    /** 按 slug 查找单篇文章（前台详情页用） */
+    Optional<Article> findBySlugAndStatus(String slug, Article.Status status);
+
+    /** 按 slug 查找（后台编辑用，草稿也能查到） */
+    Optional<Article> findBySlug(String slug);
+
+    /** slug 是否已存在（创建前校验） */
+    boolean existsBySlug(String slug);
+
+    /**
+     * 分页查询已发布的文章。
+     *
+     * <p>用 JPQL 而不是 Spring Data 的方法名派生，因为要同时支持
+     * 关键词搜索和标签过滤，方法名会变得不可读。
+     *
+     * @param keyword 关键词，匹配标题或摘要，null 表示不过滤
+     * @param tag    标签，null 表示不过滤
+     */
+    @Query("""
+            SELECT a FROM Article a
+            WHERE a.status = com.nebula.blog.article.Article.Status.PUBLISHED
+              AND (:keyword IS NULL
+                   OR LOWER(a.title) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                   OR LOWER(a.summary) LIKE LOWER(CONCAT('%', :keyword, '%')))
+              AND (:tag IS NULL OR LOWER(a.tags) LIKE LOWER(CONCAT('%', :tag, '%')))
+            ORDER BY a.publishedAt DESC
+            """)
+    Page<Article> searchPublished(@Param("keyword") String keyword,
+                                  @Param("tag") String tag,
+                                  Pageable pageable);
+}

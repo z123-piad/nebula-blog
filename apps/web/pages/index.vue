@@ -1,38 +1,190 @@
 <template>
   <div class="page">
-    <h1>欢迎来到 Nebula Blog</h1>
-    <p class="lead">一个用最新技术栈从零搭建的个人博客。</p>
+    <!-- 顶部：标题 + 搜索框 -->
+    <section class="hero">
+      <h1>最新文章</h1>
+      <p class="lead">用最新技术栈从零搭建的个人博客</p>
 
-    <section class="card">
-      <h2>后端状态</h2>
-      <div v-if="pending" class="muted">检查中…</div>
-      <div v-else-if="error" class="error">后端连接失败：{{ error }}</div>
-      <div v-else class="ok">
-        ✅ 后端在线 — <code>{{ health }}</code>
-      </div>
-      <p class="muted small">API 地址：{{ apiBase }}</p>
+      <form class="search" @submit.prevent="onSearch">
+        <input
+          v-model="keywordInput"
+          type="search"
+          placeholder="搜索文章标题或摘要…"
+          class="search-input"
+        />
+        <button type="submit" class="btn">搜索</button>
+        <button
+          v-if="keyword"
+          type="button"
+          class="btn btn-ghost"
+          @click="clearSearch"
+        >
+          清除
+        </button>
+      </form>
     </section>
 
-    <section class="card">
-      <h2>技术栈</h2>
-      <ul class="stack">
-        <li><strong>后端</strong> Spring Boot 3.5.3 + Java 25</li>
-        <li><strong>Web</strong> Nuxt 4 + Vue 3</li>
-        <li><strong>桌面</strong> Tauri 2</li>
-        <li><strong>移动</strong> PWA / Capacitor</li>
-      </ul>
+    <!-- 标签筛选 -->
+    <section v-if="tags.length" class="tags">
+      <button
+        class="tag"
+        :class="{ active: !activeTag }"
+        @click="selectTag('')"
+      >
+        全部
+      </button>
+      <button
+        v-for="t in tags"
+        :key="t"
+        class="tag"
+        :class="{ active: activeTag === t }"
+        @click="selectTag(t)"
+      >
+        {{ t }}
+      </button>
     </section>
+
+    <!-- 加载中 -->
+    <div v-if="pending" class="state">加载中…</div>
+
+    <!-- 出错 -->
+    <div v-else-if="error" class="state error">
+      加载失败：{{ error.message }}
+      <p class="muted small">请确认后端已启动在 {{ apiBase }}</p>
+    </div>
+
+    <!-- 空状态 -->
+    <div v-else-if="!articles.length" class="state empty">
+      <p>没有找到文章</p>
+      <p class="muted small">
+        {{ keyword || activeTag ? '换个关键词或标签试试' : '还没有发布过文章' }}
+      </p>
+    </div>
+
+    <!-- 文章列表 -->
+    <div v-else class="list">
+      <article
+        v-for="a in articles"
+        :key="a.slug"
+        class="card article-card"
+      >
+        <div class="article-meta">
+          <time>{{ formatDate(a.publishedAt) }}</time>
+          <span class="dot">·</span>
+          <span>{{ a.viewCount }} 次阅读</span>
+        </div>
+
+        <h2 class="article-title">
+          <NuxtLink :to="`/article/${a.slug}`">{{ a.title }}</NuxtLink>
+        </h2>
+
+        <p class="article-summary">
+          {{ a.summary || extractExcerpt(a.content || '') }}
+        </p>
+
+        <div class="article-footer">
+          <div class="article-tags">
+            <span v-for="t in a.tags" :key="t" class="badge">#{{ t }}</span>
+          </div>
+          <NuxtLink :to="`/article/${a.slug}`" class="read-more">
+            阅读全文 →
+          </NuxtLink>
+        </div>
+      </article>
+    </div>
+
+    <!-- 分页 -->
+    <nav v-if="totalPages > 1" class="pagination">
+      <button
+        class="btn"
+        :disabled="page === 0"
+        @click="gotoPage(page - 1)"
+      >
+        ← 上一页
+      </button>
+      <span class="page-info">第 {{ page + 1 }} / {{ totalPages }} 页</span>
+      <button
+        class="btn"
+        :disabled="page >= totalPages - 1"
+        @click="gotoPage(page + 1)"
+      >
+        下一页 →
+      </button>
+    </nav>
   </div>
 </template>
 
 <script setup lang="ts">
+import { extractExcerpt } from '~/composables/useMarkdown'
+
 const config = useRuntimeConfig()
-const apiBase = config.public.apiBase
+const apiBase = config.public.apiBase as string
 
-const { data, pending, error } = await useFetch<{ status: string }>(
-  `${apiBase}/actuator/health`,
-  { key: 'health' }
-)
+// ---- 状态 ----
+const page = ref(0)
+const keyword = ref('')
+const activeTag = ref('')
+const keywordInput = ref('')
 
-const health = computed(() => data.value?.status ?? 'unknown')
+const PAGE_SIZE = 5
+
+// ---- 数据获取 ----
+// useFetch 的 key 必须包含所有影响结果的参数，否则切换筛选时不会重新请求
+const { data, pending, error } = await useFetch('/api/articles', {
+  key: () => `articles-${page.value}-${keyword.value}-${activeTag.value}`,
+  baseURL: apiBase,
+  query: computed(() => ({
+    page: page.value,
+    size: PAGE_SIZE,
+    ...(keyword.value ? { keyword: keyword.value } : {}),
+    ...(activeTag.value ? { tag: activeTag.value } : {})
+  })),
+  // 列表页不做 SSR 强依赖，失败时前端兜底显示
+  lazy: false
+})
+
+const { data: tagData } = await useFetch<string[]>('/api/tags', {
+  key: 'tags',
+  baseURL: apiBase,
+  lazy: true
+})
+
+const articles = computed(() => data.value?.content ?? [])
+const totalPages = computed(() => data.value?.totalPages ?? 0)
+const tags = computed(() => tagData.value ?? [])
+
+// ---- 交互 ----
+function gotoPage(p: number) {
+  page.value = Math.max(0, p)
+  // 滚回顶部，避免翻页后停在页面中间
+  if (import.meta.client) window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+function onSearch() {
+  keyword.value = keywordInput.value.trim()
+  page.value = 0
+}
+
+function clearSearch() {
+  keyword.value = ''
+  keywordInput.value = ''
+  page.value = 0
+}
+
+function selectTag(tag: string) {
+  activeTag.value = tag
+  page.value = 0
+}
+
+/** 把 ISO 时间格式化成 "2026-12-29" */
+function formatDate(iso: string | null): string {
+  if (!iso) return ''
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  return d.toLocaleDateString('zh-CN', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  })
+}
 </script>
