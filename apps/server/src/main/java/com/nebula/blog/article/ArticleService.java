@@ -1,5 +1,6 @@
 package com.nebula.blog.article;
 
+import com.nebula.blog.auth.ForbiddenException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -54,10 +55,17 @@ public class ArticleService {
     /**
      * 创建文章。
      *
+     * <p>把作者 id 从 SecurityContext 取出来存进文章 ——
+     * {@code @RequireAuth} 已经保证请求一定带了有效登录态，
+     * 所以这里取不到就是程序 bug，宁可报错也不要存个 null 进去。
+     *
+     * <p>为什么要存：没有作者就无法做「删除用户前检查他有没有文章」，
+     * 也无法将来做「某人的文章列表」。
+     *
      * @throws SlugConflictException slug 已存在
      */
     @Transactional
-    public ArticleResponse create(ArticleRequest req) {
+    public ArticleResponse create(ArticleRequest req, Long authorId) {
         String slug = ArticleRequest.normalizeSlug(req.slug());
         if (slug == null || slug.isBlank()) {
             throw new IllegalArgumentException("slug 规范化后为空");
@@ -67,6 +75,7 @@ public class ArticleService {
         }
 
         Article a = new Article();
+        a.setAuthorId(authorId);
         a.setSlug(slug);
         a.setTitle(req.title());
         a.setSummary(req.summary());
@@ -105,11 +114,28 @@ public class ArticleService {
 
     /**
      * 删除文章。
+     *
+     * <p>只有作者本人或管理员能删。
+     *
+     * <p>为什么要这个判断：{@code @RequireAuth} 只保证「登录了」，
+     * 不保证「是这篇的作者」。没有这一步，任何登录用户
+     * 都能删掉别人的 —— 拿到 slug 就行，slug 还是公开可见的。
+     *
+     * <p>{@code authorId == null} 是 M2 之前创建的历史文章，
+     * 没有作者，只有管理员能删。
+     *
+     * @throws ForbiddenException 不是作者且不是管理员
      */
     @Transactional
-    public void delete(String slug) {
+    public void delete(String slug, Long operatorId, boolean isAdmin) {
         Article a = repository.findBySlug(slug)
                 .orElseThrow(() -> new ArticleNotFoundException(slug));
+
+        boolean isOwner = operatorId != null && operatorId.equals(a.getAuthorId());
+        if (!isOwner && !isAdmin) {
+            throw new ForbiddenException("只能删除自己的文章");
+        }
+
         repository.delete(a);
     }
 

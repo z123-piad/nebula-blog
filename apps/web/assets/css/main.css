@@ -169,9 +169,38 @@ pre code {
 .nav-write {
   background: var(--color-accent);
   color: var(--color-on-accent) !important;
+  border: 1px solid var(--color-accent);
   padding: 5px 14px;
   border-radius: var(--radius-sm);
   font-weight: 600;
+}
+
+/*
+ * 顶部导航里所有可点击元素统一按钮外观。
+ * 
+ * 之前只有 .nav-write 有 padding/border，
+ * 导致「注册」（class=nav-write）看起来是个按钮，
+ * 而「登录」（class=nav-auth）只是纯文字链接，两者不对称。
+ * 
+ * 现在把 .btn 的基础样式也应用到 .nav a，
+ * 然后 .nav-auth 用 background:transparent 把底色去掉。
+ */
+.nav a.btn {
+  display: inline-block;
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  padding: 5px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.nav a.btn:hover:not(:disabled) {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  text-decoration: none;
 }
 
 .nav-write:hover {
@@ -794,6 +823,109 @@ pre code {
 .checklist .todo { color: var(--color-muted); }
 
 /* ============================================================
+   认证页（登录 / 注册）
+   ============================================================ */
+
+/* 居中卡片，比普通页面更聚焦 */
+.auth-page {
+  display: flex;
+  justify-content: center;
+  padding-top: 24px;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 420px;
+}
+
+.auth-card h1 {
+  margin-top: 0;
+}
+
+.auth-card .actions {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+}
+
+.auth-card .actions .link {
+  text-align: center;
+}
+
+/* ============================================================
+   管理后台
+   ============================================================ */
+
+.page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+
+.page-head h1 {
+  margin-top: 0;
+}
+
+.table-wrap {
+  padding: 0;
+  overflow-x: auto;
+}
+
+.table-wrap .table {
+  margin: 0;
+  min-width: 720px;
+}
+
+.select-sm {
+  min-width: 110px;
+  padding: 5px 8px;
+  font-size: 0.88rem;
+}
+
+.btn-sm {
+  padding: 4px 10px;
+  font-size: 0.85rem;
+}
+
+.btn-danger {
+  color: var(--color-error);
+  border-color: var(--color-error);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: rgba(248, 81, 73, 0.15);
+}
+
+.row-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.nav-user {
+  color: var(--color-muted);
+  font-size: 0.9rem;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nav-auth {
+  background: transparent;
+  border-color: var(--color-border);
+  color: var(--color-text);
+}
+
+.nav-auth:hover {
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+  text-decoration: none;
+}
+
+/* ============================================================
    响应式
    ============================================================ */
 
@@ -850,5 +982,14 @@ pre code {
 
   .select {
     width: 100%;
+  }
+
+  .page-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .auth-page {
+    padding-top: 8px;
   }
 }

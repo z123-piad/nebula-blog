@@ -41,20 +41,20 @@ public record ArticleResponse(
      * 列表用的精简版本 —— 不带 content，减少传输体积。
      */
     public static ArticleResponse summaryOf(Article a) {
-        return new ArticleResponse(
-                a.getId(), a.getSlug(), a.getTitle(), a.getSummary(),
-                null, splitTags(a.getTags()), a.getStatus(), a.getViewCount(),
-                a.getCreatedAt(), a.getUpdatedAt(), a.getPublishedAt()
-        );
+        return base(a, null);
     }
 
     /**
      * 详情用的完整版本。
      */
     public static ArticleResponse detailOf(Article a) {
+        return base(a, a.getContent());
+    }
+
+    private static ArticleResponse base(Article a, String content) {
         return new ArticleResponse(
                 a.getId(), a.getSlug(), a.getTitle(), a.getSummary(),
-                a.getContent(), splitTags(a.getTags()), a.getStatus(), a.getViewCount(),
+                content, splitTags(a.getTags()), a.getStatus(), a.getViewCount(),
                 a.getCreatedAt(), a.getUpdatedAt(), a.getPublishedAt()
         );
     }

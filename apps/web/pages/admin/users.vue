@@ -1,0 +1,193 @@
+<template>
+  <div class="page">
+    <div class="page-head">
+      <div>
+        <h1>用户管理</h1>
+        <p class="muted">管理员功能：查看、改角色、禁用、删除用户</p>
+      </div>
+      <button class="btn btn-ghost" :disabled="loading" @click="load">
+        🔄 刷新
+      </button>
+    </div>
+
+    <div v-if="error" class="alert error">{{ error }}</div>
+    <div v-if="notice" class="alert success">{{ notice }}</div>
+
+    <div v-if="loading && !users.length" class="state">加载中…</div>
+    <div v-else-if="!users.length" class="state empty">还没有用户</div>
+
+    <div v-else class="card table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>用户名</th>
+            <th>显示名</th>
+            <th>角色</th>
+            <th>状态</th>
+            <th>注册时间</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="u in users" :key="u.id">
+            <td>{{ u.id }}</td>
+            <td>
+              <strong>{{ u.username }}</strong>
+              <span v-if="u.id === me?.id" class="badge">我</span>
+            </td>
+            <td>{{ u.displayName }}</td>
+            <td>
+              <!-- 只有管理员能改别人的，自己的不能改（后端也会挡） -->
+              <select
+                v-if="u.id !== me?.id"
+                class="select select-sm"
+                :value="u.role"
+                :disabled="busyId === u.id"
+                @change="onRoleChange(u, $event)"
+              >
+                <option value="USER">普通用户</option>
+                <option value="ADMIN">管理员</option>
+              </select>
+              <span v-else class="badge">{{ roleLabel(u.role) }}</span>
+            </td>
+            <td>
+              <span :class="u.enabled ? 'ok' : 'error'">
+                {{ u.enabled ? '正常' : '已禁用' }}
+              </span>
+            </td>
+            <td class="muted small">{{ formatDate(u.createdAt) }}</td>
+            <td>
+              <div class="row-actions">
+                <button
+                  v-if="u.id !== me?.id"
+                  class="btn btn-sm"
+                  :disabled="busyId === u.id"
+                  @click="toggleEnabled(u)"
+                >
+                  {{ u.enabled ? '禁用' : '启用' }}
+                </button>
+                <button
+                  v-if="u.id !== me?.id"
+                  class="btn btn-sm btn-danger"
+                  :disabled="busyId === u.id"
+                  @click="remove(u)"
+                >
+                  删除
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import type { AuthUser } from '~/types/auth'
+
+useHead({ title: '用户管理' })
+
+// 管理员页面：路由中间件在服务端就拦住非管理员
+definePageMeta({ middleware: 'admin' })
+
+const { user: me } = useAuth()
+
+const users = ref<AuthUser[]>([])
+const loading = ref(false)
+const error = ref('')
+const notice = ref('')
+/** 正在操作的用户 id，用于禁用按钮防重复点击 */
+const busyId = ref<number | null>(null)
+
+async function load() {
+  loading.value = true
+  error.value = ''
+  try {
+    const page = await adminApi.users(0, 100)
+    users.value = page.content
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : '加载失败'
+  } finally {
+    loading.value = false
+  }
+}
+
+function flash(msg: string) {
+  notice.value = msg
+  // 3 秒后自动消失，不用用户手动关
+  setTimeout(() => {
+    if (notice.value === msg) notice.value = ''
+  }, 3000)
+}
+
+async function onRoleChange(u: AuthUser, ev: Event) {
+  const role = (ev.target as HTMLSelectElement).value as 'USER' | 'ADMIN'
+  if (role === u.role) return
+
+  busyId.value = u.id
+  error.value = ''
+  try {
+    const updated = await adminApi.changeRole(u.id, role)
+    // 局部更新，不整页刷新 —— 用户不会看到列表闪一下
+    users.value = users.value.map(x => (x.id === u.id ? updated : x))
+    flash(`已把 ${u.username} 设为${roleLabel(role)}`)
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : '操作失败'
+    // 失败要还原下拉框，否则界面显示的和实际不一致
+    ev.target && ((ev.target as HTMLSelectElement).value = u.role)
+  } finally {
+    busyId.value = null
+  }
+}
+
+async function toggleEnabled(u: AuthUser) {
+  busyId.value = u.id
+  error.value = ''
+  try {
+    const updated = await adminApi.changeEnabled(u.id, !u.enabled)
+    users.value = users.value.map(x => (x.id === u.id ? updated : x))
+    flash(updated.enabled
+      ? `已启用 ${u.username}`
+      : `已禁用 ${u.username}（该用户将无法登录）`)
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : '操作失败'
+  } finally {
+    busyId.value = null
+  }
+}
+
+async function remove(u: AuthUser) {
+  // 删除不可撤销，必须二次确认
+  if (!confirm(`确定删除用户「${u.username}」？此操作不可恢复。`)) return
+
+  busyId.value = u.id
+  error.value = ''
+  try {
+    await adminApi.remove(u.id)
+    users.value = users.value.filter(x => x.id !== u.id)
+    flash(`已删除 ${u.username}`)
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : '删除失败'
+  } finally {
+    busyId.value = null
+  }
+}
+
+function roleLabel(role: string) {
+  return role === 'ADMIN' ? '管理员' : '普通用户'
+}
+
+function formatDate(iso: string) {
+  if (!iso) return '-'
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  return d.toLocaleString('zh-CN', {
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit'
+  })
+}
+
+onMounted(load)
+</script>

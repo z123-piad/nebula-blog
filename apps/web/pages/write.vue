@@ -116,8 +116,13 @@
 
 <script setup lang="ts">
 import { renderMarkdown } from '~/composables/useMarkdown'
+import { articlesApi } from '~/composables/useApi'
 
 useHead({ title: '写文章' })
+
+// 写文章需要登录。路由中间件在页面渲染前拦截，
+// 比在模板里 v-if 隐藏按钮更可靠 —— 直接改 URL 也进不来。
+definePageMeta({ middleware: 'auth' })
 
 const router = useRouter()
 const config = useRuntimeConfig()
@@ -212,7 +217,7 @@ async function onSubmit() {
   submitting.value = true
   try {
     const payload = buildPayload()
-    const created = await createArticle(payload)
+    const created = await articlesApi.create(payload)
 
     clearDraft()
 
@@ -243,7 +248,7 @@ async function saveDraft() {
   try {
     // 草稿状态强制写成 DRAFT，忽略下拉框的选择
     const payload = { ...buildPayload(), status: 'DRAFT' as const }
-    const created = await createArticle(payload)
+    const created = await articlesApi.create(payload)
     clearDraft()
     successMsg.value = `草稿已保存（slug: ${created.slug}）`
   } catch (e) {

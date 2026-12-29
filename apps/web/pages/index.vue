@@ -71,7 +71,12 @@
         <div class="article-meta">
           <time>{{ formatDate(a.publishedAt) }}</time>
           <span class="dot">·</span>
-          <span>{{ readMinutes(a.content || '') }} 分钟阅读</span>
+          <!--
+            列表接口不返回 content（只有 detail 接口才有），
+            所以这里不能用 extractExcerpt(a.content)。
+            阅读时长按 summary 估算即可 —— 详情页会用真正文重新算一遍。
+          -->
+          <span>{{ readMinutes(a.summary || a.title) }} 分钟阅读</span>
           <span class="dot">·</span>
           <span>{{ a.viewCount }} 次阅读</span>
         </div>
@@ -81,7 +86,8 @@
         </h2>
 
         <p class="article-summary">
-          {{ a.summary || extractExcerpt(a.content || '') }}
+          <!-- summary 为空时（后端没写摘要）降级用标题，不能去读 content -->
+          {{ a.summary || a.title }}
         </p>
 
         <div class="article-footer">
@@ -117,7 +123,13 @@
 </template>
 
 <script setup lang="ts">
+import type {
+  ArticleDetail,
+  ArticleSummary,
+  Page
+} from '~/types/article'
 import { extractExcerpt, estimateReadMinutes } from '~/composables/useMarkdown'
+import { authFetchOptions } from '~/composables/useApi'
 
 const config = useRuntimeConfig()
 const apiBase = config.public.apiBase as string
@@ -132,9 +144,12 @@ const PAGE_SIZE = 5
 
 // ---- 数据获取 ----
 // useFetch 的 key 必须包含所有影响结果的参数，否则切换筛选时不会重新请求
-const { data, pending, error } = await useFetch('/api/articles', {
+// 显式给泛型：不给的话 useFetch 推出来是 {}，模板里取字段全是 TS 报错。
+// 泛型必须和后端 ArticleController 的返回结构一致 —— 这是前后端契约。
+const { data, pending, error } = await useFetch<Page<ArticleSummary>>('/api/articles', {
   key: () => `articles-${page.value}-${keyword.value}-${activeTag.value}`,
   baseURL: apiBase,
+  ...authFetchOptions(),
   query: computed(() => ({
     page: page.value,
     size: PAGE_SIZE,
@@ -148,6 +163,7 @@ const { data, pending, error } = await useFetch('/api/articles', {
 const { data: tagData } = await useFetch<string[]>('/api/tags', {
   key: 'tags',
   baseURL: apiBase,
+  ...authFetchOptions(),
   lazy: true
 })
 

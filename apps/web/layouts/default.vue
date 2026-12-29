@@ -7,6 +7,10 @@
         <nav class="nav">
           <NuxtLink to="/">首页</NuxtLink>
           <NuxtLink to="/about">关于</NuxtLink>
+
+          <!-- 管理员才看到的入口 -->
+          <NuxtLink v-if="isAdmin" to="/admin/users" class="btn nav-auth">👥 用户管理</NuxtLink>
+
           <button
             class="theme-toggle"
             :title="theme === 'dark' ? '切换到亮色' : '切换到暗色'"
@@ -14,7 +18,21 @@
           >
             {{ theme === 'dark' ? '☀️' : '🌙' }}
           </button>
-          <NuxtLink to="/write" class="nav-write">✍️ 写文章</NuxtLink>
+
+          <!-- 未登录：登录 / 注册 -->
+          <template v-if="!isLoggedIn">
+            <NuxtLink to="/login" class="btn nav-auth">登录</NuxtLink>
+            <NuxtLink to="/register" class="nav-write">注册</NuxtLink>
+          </template>
+
+          <!-- 已登录：显示用户名 + 退出 -->
+          <template v-else>
+            <NuxtLink to="/write" class="nav-write">✍️ 写文章</NuxtLink>
+            <span class="nav-user" :title="user?.username">
+              {{ user?.displayName || user?.username }}
+            </span>
+            <button class="btn btn-sm btn-ghost" @click="onLogout">退出</button>
+          </template>
         </nav>
       </div>
     </header>
@@ -39,4 +57,9 @@
 <script setup lang="ts">
 const year = new Date().getFullYear()
 const { theme, toggle } = useTheme()
+const { isLoggedIn, isAdmin, user, logout } = useAuth()
+
+async function onLogout() {
+  await logout()
+}
 </script>

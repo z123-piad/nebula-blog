@@ -93,6 +93,8 @@ import {
   estimateReadMinutes
 } from '~/composables/useMarkdown'
 import { useReadingProgress } from '~/composables/useReadingProgress'
+import { authFetchOptions } from '~/composables/useApi'
+import type { ArticleDetail, ArticleSummary } from '~/types/article'
 
 const route = useRoute()
 const slug = computed(() => route.params.slug as string)
@@ -100,19 +102,30 @@ const slug = computed(() => route.params.slug as string)
 const config = useRuntimeConfig()
 const apiBase = config.public.apiBase as string
 
-const { data, pending, error } = await useFetch(`/api/articles/${slug.value}`, {
-  key: `article-${slug.value}`,
-  baseURL: apiBase
-})
+// 同 index.vue：不给泛型会推成 {}，模板里取 title/summary/content 全报错
+const { data, pending, error } = await useFetch<ArticleDetail>(
+  `/api/articles/${slug.value}`,
+  {
+    key: `article-${slug.value}`,
+    baseURL: apiBase,
+    ...authFetchOptions()
+  }
+)
 
 const article = computed(() => data.value ?? null)
 
-// 拉邻近文章（上一篇/下一篇），失败不影响主流程
-const { data: navData } = await useFetch<{ prev: any; next: any }>(
+// 拉邻近文章（上一篇/下一篇），失败不影响主流程。
+// prevArticle/nextArticle 都是 null，类型标 null 而不是 any ——
+// 用 any 的话模板里写错字段名编译器不会拦。
+const { data: navData } = await useFetch<{
+  prev: ArticleSummary | null
+  next: ArticleSummary | null
+}>(
   `/api/articles/${slug.value}/neighbors`,
   {
     key: `article-nav-${slug.value}`,
     baseURL: apiBase,
+    ...authFetchOptions(),
     lazy: true,
     onResponseError: () => {}
   }

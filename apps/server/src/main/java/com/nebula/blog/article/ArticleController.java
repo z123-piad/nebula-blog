@@ -1,5 +1,6 @@
 package com.nebula.blog.article;
 
+import com.nebula.blog.auth.RequireAuth;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -21,7 +22,7 @@ import java.util.List;
  *   <li>{@code GET /api/tags} - 所有标签</li>
  * </ul>
  *
- * <p>后台（M2 加鉴权，目前开放）：
+ * <p>后台（M2 起需要登录）：
  * <ul>
  *   <li>{@code POST /api/articles} - 创建</li>
  *   <li>{@code PUT /api/articles/{slug}} - 更新</li>
@@ -97,16 +98,22 @@ public class ArticleController {
 
     /**
      * 创建文章。
+     *
+     * <p>{@code @RequireAuth} 由 {@code AuthAspect} 拦截：
+     * 没登录 → 401，已登录 → 放行。
      */
+    @RequireAuth
     @PostMapping("/articles")
     public ResponseEntity<ArticleResponse> create(@Valid @RequestBody ArticleRequest req) {
-        ArticleResponse created = service.create(req);
+        // @RequireAuth 已保证登录，这里一定取得到 id
+        ArticleResponse created = service.create(req, currentUserId());
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     /**
      * 更新文章。
      */
+    @RequireAuth
     @PutMapping("/articles/{slug}")
     public ArticleResponse update(@PathVariable String slug,
                                   @Valid @RequestBody ArticleRequest req) {
@@ -116,9 +123,40 @@ public class ArticleController {
     /**
      * 删除文章。
      */
+    @RequireAuth
     @DeleteMapping("/articles/{slug}")
     public ResponseEntity<Void> delete(@PathVariable String slug) {
-        service.delete(slug);
+        service.delete(slug, currentUserId(), isAdmin());
         return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * 当前用户是否管理员。
+     *
+     * <p>放在控制器而不是 service 里，是因为 service 的入参
+     * 应该是业务概念（作者 id、是否管理员），
+     * 而不是「怎么从请求里取值」这种 web 层细节。
+     */
+    private boolean isAdmin() {
+        var auth = org.springframework.security.core.context.SecurityContextHolder
+                .getContext().getAuthentication();
+        if (auth == null) return false;
+        return auth.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+    }
+
+    /**
+     * 从 SecurityContext 取当前登录用户 id。
+     *
+     * <p>{@code @RequireAuth} 已经保证一定有值，
+     * 这里再判空是为了万一注解被漏掉时不要 NPE。
+     */
+    private Long currentUserId() {
+        var auth = org.springframework.security.core.context.SecurityContextHolder
+                .getContext().getAuthentication();
+        if (auth == null || !(auth.getPrincipal() instanceof Long id)) {
+            throw new IllegalStateException("无法获取当前用户，接口缺少 @RequireAuth?");
+        }
+        return id;
     }
 }

@@ -59,6 +59,28 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
             Article.Status status, java.time.Instant publishedAt);
 
     /**
+     * 该用户是否写过文章（删用户前校验用）。
+     *
+     * <p>查全部状态而不只是已发布 —— 草稿也算「写了文章」，
+     * 删了用户草稿就没了。
+     */
+    boolean existsByAuthorId(Long authorId);
+
+    /**
+     * 是否存在「没有作者」的文章。
+     *
+     * <p>M2 之前创建的文章 authorId 是 null，它们不属于任何人。
+     * 删用户时不能把它们算到某个用户头上，
+     * 所以要单独区分「这个用户的」和「无主的」。
+     */
+    boolean existsByAuthorIdIsNull();
+
+    /**
+     * 某个用户的文章数，用于删除前的提示。
+     */
+    long countByAuthorId(Long authorId);
+
+    /**
      * 找时间更晚的最近一篇已发布文章（下一篇）。
      */
     Optional<Article> findFirstByStatusAndPublishedAtAfterOrderByPublishedAtAsc(

@@ -1,6 +1,16 @@
 server:
   port: 8088
 
+# ---- 应用自定义配置 ----
+nebula:
+  security:
+    # JWT 密钥：生产环境必须换成环境变量注入，不能写在这里
+    jwt-secret: ${NEBULA_JWT_SECRET:dev-only-secret-key-must-be-32-bytes-minimum!!}
+    # token 有效期：7 天
+    jwt-expiration: 604800000
+    # 允许的跨域来源（前端 dev server）
+    allowed-origins: http://localhost:3000,http://192.168.10.128:3000
+
 spring:
   application:
     name: nebula-blog-server

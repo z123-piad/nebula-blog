@@ -84,9 +84,13 @@ export function extractToc(src: string): TocItem[] {
 
     const m = /^(#{2,3})\s+(.+)$/.exec(line.trim())
     if (!m) continue
+    // 只有匹配到时 m[1]、m[2] 才存在；TS 的 RegExpExecArray 是 string[]，
+    // 索引访问按 strictNullChecks 会推成 string | undefined，这里显式收窄
+    const hash = m[1] ?? ''
+    const raw = m[2] ?? ''
 
-    const level = m[1].length
-    const text = m[2].replace(/[*_`~]/g, '').trim()
+    const level = hash.length
+    const text = raw.replace(/[*_`~]/g, '').trim()
 
     // 生成唯一 id（同名标题加序号）
     let id = text.toLowerCase().replace(/[^\w\u4e00-\u9fa5]+/g, '-').replace(/^-+|-+$/g, '')

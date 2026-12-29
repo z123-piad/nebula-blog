@@ -11,6 +11,9 @@ import java.time.Instant;
  *   <li>{@code slug} 是 URL 友好的唯一标识，比自增 ID 更适合做地址</li>
  *   <li>{@code status} 用枚举而非布尔，方便以后扩展「草稿/定时发布」</li>
  *   <li>标签用逗号分隔的字符串存，M1 阶段够用；M3 会拆成独立的关联表</li>
+ *   <li>{@code authorId} 只存 id 不存 {@code @ManyToOne} 关联 —— M2 只需要知道作者是谁，
+ *       还不需要「查某个用户的所有文章」这种查询。加了关联就得处理懒加载、级联删除，
+ *       M3 做评论时再一起考虑</li>
  * </ul>
  *
  * @author nebula
@@ -63,6 +66,18 @@ public class Article {
     /** 阅读量 */
     @Column(nullable = false)
     private Long viewCount = 0L;
+
+    /**
+     * 作者 id（对应 users.id）。
+     *
+     * <p>故意用 {@code Long} 而不是 {@code @ManyToOne User}：
+     * M2 只需要「这篇文章是谁写的」，不需要关联查询。
+     * 用 id 存的好处是删除用户时不会触发级联删除，
+     * 坏处是要自己保证 id 有效 —— {@code AdminUserService.delete}
+     * 里已经挡住了「有文章的用户不能删」。
+     */
+    @Column
+    private Long authorId;
 
     /** 创建时间 */
     @Column(nullable = false, updatable = false)
@@ -119,6 +134,9 @@ public class Article {
 
     public Long getViewCount() { return viewCount; }
     public void setViewCount(Long viewCount) { this.viewCount = viewCount; }
+
+    public Long getAuthorId() { return authorId; }
+    public void setAuthorId(Long authorId) { this.authorId = authorId; }
 
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
