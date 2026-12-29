@@ -1,0 +1,25 @@
+{
+  "root": null,
+  "kids": {
+    "01-架构选择与项目进度": {
+      "node_token": "CKTowMQmEiZS07kbLRsce3eunvg",
+      "obj_token": "AJZQdUuIDobvLKxKMQpcgEJcnJg",
+      "url": "https://jcn29mo4funi.feishu.cn/wiki/CKTowMQmEiZS07kbLRsce3eunvg"
+    },
+    "02-模块功能分类": {
+      "node_token": "VxPxwYJKQipZkck3mkgciSiWnrn",
+      "obj_token": "OIO1dlPrVorJ46xluCYcyqbOnwf",
+      "url": "https://jcn29mo4funi.feishu.cn/wiki/VxPxwYJKQipZkck3mkgciSiWnrn"
+    },
+    "03-业务逻辑与实现流程": {
+      "node_token": "ZAd6wW7fEiTMZYkznP3cpoxFn5b",
+      "obj_token": "J8eFd7n6ToBtPIxULvOcxsc9nDg",
+      "url": "https://jcn29mo4funi.feishu.cn/wiki/ZAd6wW7fEiTMZYkznP3cpoxFn5b"
+    },
+    "04-踩坑与决策记录": {
+      "node_token": "FMLTwx4XSiW75qkXRj2clSSKn1g",
+      "obj_token": "UPa9dMHUco8c5exkuXHcE4Xvnne",
+      "url": "https://jcn29mo4funi.feishu.cn/wiki/FMLTwx4XSiW75qkXRj2clSSKn1g"
+    }
+  }
+}
