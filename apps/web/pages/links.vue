@@ -10,7 +10,11 @@
 
     <div v-if="pending" class="empty">加载中…</div>
     <div v-else-if="error" class="empty">加载失败：{{ error }}</div>
-    <div v-else-if="groups.length === 0" class="empty">暂时还没有友链</div>
+    <div v-else-if="groups.length === 0" class="empty">
+      <div class="empty-ico">🤝</div>
+      <div class="empty-title">暂时还没有友链</div>
+      <div class="empty-desc">欢迎通过页面下方的方式申请交换友链</div>
+    </div>
 
     <section v-for="g in groups" :key="g.name" class="link-group">
       <h2 class="link-group-title">{{ g.name }}</h2>

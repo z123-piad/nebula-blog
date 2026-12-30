@@ -45,7 +45,9 @@
     </div>
 
     <div v-if="!pending && years.length === 0 && !error" class="empty">
-      还没有文章
+      <div class="empty-ico">🗓️</div>
+      <div class="empty-title">还没有文章</div>
+      <div class="empty-desc">发布第一篇文章后，这里会按年份自动归档</div>
     </div>
   </div>
 </template>

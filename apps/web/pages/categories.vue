@@ -7,7 +7,11 @@
 
     <div v-if="pending" class="empty">加载中…</div>
     <div v-else-if="error" class="empty">加载失败：{{ error }}</div>
-    <div v-else-if="categories.length === 0" class="empty">还没有分类</div>
+    <div v-else-if="categories.length === 0" class="empty">
+      <div class="empty-ico">🗂️</div>
+      <div class="empty-title">还没有分类</div>
+      <div class="empty-desc">管理员在后台创建分类后会显示在这里</div>
+    </div>
 
     <div v-else class="category-grid">
       <NuxtLink

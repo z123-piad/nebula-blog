@@ -19,7 +19,11 @@
         <NuxtLink to="/categories" class="btn btn-sm btn-outline">全部分类</NuxtLink>
       </header>
 
-      <div v-if="articles.length === 0" class="empty">这个分类下还没有文章</div>
+      <div v-if="articles.length === 0" class="empty">
+        <div class="empty-ico">📂</div>
+        <div class="empty-title">这个分类下还没有文章</div>
+        <div class="empty-desc">换个分类看看，或去 <NuxtLink to="/archive">归档</NuxtLink> 浏览全部文章</div>
+      </div>
 
       <ul v-else class="article-list">
         <li v-for="a in articles" :key="a.id" class="article-item">

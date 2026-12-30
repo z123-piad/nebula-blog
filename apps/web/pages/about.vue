@@ -1,6 +1,11 @@
 <template>
-  <div class="page">
-    <h1>关于</h1>
+  <div class="page about-page">
+    <!-- 居中 Hero -->
+    <section class="about-hero">
+      <div class="about-avatar">🌌</div>
+      <h1>Nebula Blog</h1>
+      <p class="about-motto">「用最新的技术，写自己的字」</p>
+    </section>
 
     <section class="card">
       <h2>这个博客是什么</h2>
@@ -16,7 +21,7 @@
 
     <section class="card">
       <h2>技术栈</h2>
-      <table class="table">
+      <table class="data-table">
         <thead>
           <tr><th>层</th><th>选型</th><th>版本</th></tr>
         </thead>
@@ -46,12 +51,12 @@
       <ul class="checklist">
         <li class="done">✅ 后端骨架（Spring Boot 3.5.3 + Java 25）</li>
         <li class="done">✅ 前端骨架（Nuxt 4 + Vue 3）</li>
-        <li class="done">✅ 前后端联调</li>
-        <li class="done">✅ 文章 CRUD + 搜索 + 标签</li>
-        <li class="todo">⬜ 用户系统与权限</li>
-        <li class="todo">⬜ 评论</li>
-        <li class="todo">⬜ 全文搜索</li>
-        <li class="todo">⬜ 多端适配</li>
+        <li class="done">✅ 文章 CRUD + 标签 + 分类 + 归档</li>
+        <li class="done">✅ 用户系统（密码 + 飞书登录）与权限</li>
+        <li class="done">✅ 两级评论 + 管理端审核</li>
+        <li class="done">✅ 混合检索（ES 全文 + 向量语义）</li>
+        <li class="done">✅ 看板 / 文章管理 / 评论管理 / 个人中心</li>
+        <li class="todo">⬜ 多端适配（桌面 / 移动）</li>
       </ul>
     </section>
   </div>
@@ -60,3 +65,30 @@
 <script setup lang="ts">
 useHead({ title: '关于' })
 </script>
+
+<style scoped>
+.about-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 28px 0 18px;
+}
+
+.about-avatar {
+  font-size: 48px;
+  line-height: 1;
+  margin-bottom: 12px;
+}
+
+.about-hero h1 {
+  font-size: 26px;
+  margin: 0 0 6px;
+}
+
+.about-motto {
+  color: var(--color-muted);
+  font-size: 14px;
+  margin: 0;
+}
+</style>
