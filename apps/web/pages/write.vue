@@ -82,7 +82,7 @@
 
       <div class="publish-options">
         <label><input type="checkbox" v-model="form.pinned"> 首页置顶</label>
-        <label v-if="user?.role==='ADMIN'">封面
+        <label v-if="user?.role==='ADMIN' || user?.role==='EDITOR'">封面
           <select class="input" v-model="form.cover"><option value="">无封面</option><option v-for="f in images" :key="f.id" :value="'/site-media/'+f.id">{{f.name}}</option></select>
           <NuxtLink to="/admin/media" target="_blank">上传图片</NuxtLink> · <button type="button" class="link" @click="loadImages">刷新</button>
         </label>
@@ -228,7 +228,7 @@ function applyRevision(r:Version){
   Object.assign(form,{title:r.title,summary:r.summary||'',content:r.content,tags:r.tags||'',categoryId:r.categoryId,pinned:r.pinned,cover:r.cover||''})
 }
 async function loadImages(){
-  if(user.value?.role!=='ADMIN')return
+  if(user.value?.role!=='ADMIN' && user.value?.role!=='EDITOR')return
   try{images.value=await request('/console-data/media')}catch{errorMsg.value='媒体列表读取失败'}
 }
 function localTime(iso?:string|null){

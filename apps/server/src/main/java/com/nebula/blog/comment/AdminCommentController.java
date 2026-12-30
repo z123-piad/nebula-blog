@@ -60,7 +60,7 @@ public class AdminCommentController {
      * @param size      每页条数，上限 100
      * @param articleId 按文章筛选，不传则全站
      */
-    @RequireAdmin
+    @RequireAdmin(also = com.nebula.blog.user.User.Role.MODERATOR)
     @PutMapping("/{id}/review")
     @org.springframework.web.bind.annotation.ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
     @org.springframework.transaction.annotation.Transactional
@@ -69,7 +69,7 @@ public class AdminCommentController {
         c.setReview(status);
     }
 
-    @RequireAdmin
+    @RequireAdmin(also = com.nebula.blog.user.User.Role.MODERATOR)
     @GetMapping
     public Page<AdminCommentResponse> list(
             @RequestParam(defaultValue = "0") int page,

@@ -13,7 +13,7 @@
           <NuxtLink to="/about">关于</NuxtLink>
 
           <!-- 管理员才看到的入口 -->
-          <NuxtLink v-if="isAdmin" to="/admin" class="btn nav-auth">🛠️ 管理后台</NuxtLink>
+          <NuxtLink v-if="user && user.role!=='USER'" :to="consoleHome(user.role)" class="btn nav-auth">🛠️ 管理后台</NuxtLink>
 
           <button
             class="theme-toggle"

@@ -9,7 +9,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
     return
   }
 
-  const { isLoggedIn, isAdmin, restore } = useAuth()
+  const { isLoggedIn, user, restore, refresh } = useAuth()
   // 首次加载时路由守卫早于 app.vue 的 onMounted 执行。
   if (!isLoggedIn.value) restore()
 
@@ -18,8 +18,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
     return navigateTo(`/login?redirect=${encodeURIComponent(to.fullPath)}`)
   }
 
-  // 登录了但不是管理员 → 回首页
-  if (!isAdmin.value) {
-    return navigateTo('/admin-access')
-  }
+  await refresh()
+  if (!isLoggedIn.value) return navigateTo(`/login?redirect=${encodeURIComponent(to.fullPath)}`)
+  if (!canVisit(user.value?.role,to.path)) return navigateTo(consoleHome(user.value?.role))
 })

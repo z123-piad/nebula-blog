@@ -125,20 +125,20 @@ public class ArticleController {
     @RequireAuth
     @GetMapping("/me/articles/{slug}")
     public ArticleResponse editable(@PathVariable String slug) {
-        return service.editable(slug, currentUserId(), isAdmin());
+        return service.editable(slug, currentUserId(), canEditAll());
     }
 
     @RequireAuth
     @GetMapping("/me/articles/{slug}/history")
     public List<Revision> history(@PathVariable String slug) {
-        return service.history(slug, currentUserId(), isAdmin());
+        return service.history(slug, currentUserId(), canEditAll());
     }
 
     @RequireAuth
     @PutMapping("/articles/{slug}")
     public ArticleResponse update(@PathVariable String slug,
                                   @Valid @RequestBody ArticleRequest req) {
-        return service.update(slug, req, currentUserId(), isAdmin());
+        return service.update(slug, req, currentUserId(), canEditAll());
     }
 
     /**
@@ -170,6 +170,12 @@ public class ArticleController {
      * 应该是业务概念（作者 id、是否管理员），
      * 而不是「怎么从请求里取值」这种 web 层细节。
      */
+    private boolean canEditAll() {
+        var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        return isAdmin() || (auth != null && auth.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_EDITOR".equals(a.getAuthority())));
+    }
+
     private boolean isAdmin() {
         var auth = org.springframework.security.core.context.SecurityContextHolder
                 .getContext().getAuthentication();

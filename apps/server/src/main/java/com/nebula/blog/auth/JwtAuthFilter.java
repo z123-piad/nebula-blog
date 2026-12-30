@@ -56,7 +56,9 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtTokenProvider tokenProvider;
 
-    public JwtAuthFilter(JwtTokenProvider tokenProvider) {
+    private final com.nebula.blog.user.UserRepository users;
+    public JwtAuthFilter(JwtTokenProvider tokenProvider, com.nebula.blog.user.UserRepository users) {
+        this.users = users;
         this.tokenProvider = tokenProvider;
     }
 
@@ -83,7 +85,9 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             if (SecurityContextHolder.getContext().getAuthentication() == null) {
                 Long userId = tokenProvider.getUserId(claims);
                 String username = claims.get("username", String.class);
-                String role = claims.get("role", String.class);
+                var current = users.findById(userId).filter(com.nebula.blog.user.User::isEnabled)
+                        .orElseThrow(() -> new AuthException("账号不可用"));
+                String role = current.getRole().name();
 
                 // 4. 构造认证对象，塞进 SecurityContext
                 //    authorities 用 "ROLE_" 前缀，是 Spring Security 的约定

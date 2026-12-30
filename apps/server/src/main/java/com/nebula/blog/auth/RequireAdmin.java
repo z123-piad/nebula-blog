@@ -17,4 +17,5 @@ import java.lang.annotation.*;
 @Retention(RetentionPolicy.RUNTIME)
 @Documented
 public @interface RequireAdmin {
+    com.nebula.blog.user.User.Role[] also() default {};
 }

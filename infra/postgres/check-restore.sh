@@ -8,7 +8,7 @@ run=(docker compose exec -T db)
 "${run[@]}" createdb -U postgres -O nebula_app "$db"
 trap '"${run[@]}" dropdb -U postgres "$db"' EXIT
 "${run[@]}" pg_restore --exit-on-error --single-transaction --no-owner --no-privileges -U nebula_app -d "$db" <"$archive"
-for table in users articles comments categories friend_links article_revisions; do
+for table in users articles comments categories friend_links article_revisions audit_events; do
   sql="SELECT count(*), md5(coalesce(string_agg(to_jsonb(t)::text,',' ORDER BY id),'')) FROM $table t"
   source_rows=$("${run[@]}" psql -U postgres -d nebula -XAtc "$sql")
   restored_rows=$("${run[@]}" psql -U postgres -d "$db" -XAtc "$sql")

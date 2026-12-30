@@ -3,7 +3,7 @@
     <div class="page-head">
       <div>
         <h1 class="admin-title">评论管理</h1>
-        <p class="admin-sub">全站评论流，可删除违规内容</p>
+        <p class="admin-sub">审核主评论和回复，拒绝后前台隐藏</p>
       </div>
       <button class="btn btn-ghost" :disabled="loading" @click="load">
         🔄 刷新
@@ -30,7 +30,7 @@
               <span class="muted small">{{ formatDate(c.createdAt) }}</span>
             </div>
             <button
-              class="btn btn-sm btn-danger"
+              v-if="isAdmin" class="btn btn-sm btn-danger"
               :disabled="busyId === c.id"
               @click="remove(c)"
             >
@@ -57,7 +57,7 @@
                 <strong>{{ r.authorName }}</strong>
                 <span class="muted small">{{ formatDate(r.createdAt) }}</span>
                 <button
-                  class="btn btn-sm btn-ghost cmt-reply-del"
+                  v-if="isAdmin" class="btn btn-sm btn-ghost cmt-reply-del"
                   :disabled="busyId === r.id"
                   @click="remove(c, r)"
                 >
@@ -97,6 +97,7 @@ const comments = ref<AdminComment[]>([])
 const loading = ref(false)
 const error = ref('')
 const notice = ref('')
+const {isAdmin}=useAuth()
 const page = ref(0)
 const totalPages = ref(0)
 /** 正在删除的 id，防止连点 */

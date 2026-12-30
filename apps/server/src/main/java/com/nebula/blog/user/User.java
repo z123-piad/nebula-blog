@@ -28,7 +28,7 @@ public class User {
 
     /** 角色：普通用户 / 管理员 */
     public enum Role {
-        USER,
+        USER, EDITOR, MODERATOR,
         ADMIN
     }
 

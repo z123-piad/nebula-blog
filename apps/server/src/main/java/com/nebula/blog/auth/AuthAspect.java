@@ -93,8 +93,8 @@ public class AuthAspect {
             throw new ForbiddenException("账号已被禁用，请联系管理员");
         }
 
-        if (user.getRole() != User.Role.ADMIN) {
-            throw new ForbiddenException("需要管理员权限");
+        if (user.getRole() != User.Role.ADMIN && !java.util.Arrays.asList(requireAdmin.also()).contains(user.getRole())) {
+            throw new ForbiddenException("当前角色无权执行此操作");
         }
     }
 

@@ -70,7 +70,7 @@ public class AdminUserController {
         try {
             role = User.Role.valueOf(req.role());
         } catch (NullPointerException | IllegalArgumentException e) {
-            throw new IllegalArgumentException("角色必须是 USER 或 ADMIN");
+            throw new IllegalArgumentException("不支持该角色");
         }
         return service.changeRole(id, role, currentUserId());
     }

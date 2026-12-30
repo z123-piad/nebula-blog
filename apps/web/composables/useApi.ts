@@ -292,7 +292,7 @@ export const adminApi = {
     request<import('~/types/article').Page<AuthUser>>(
       `/api/admin/users?page=${page}&size=${size}`
     ),
-  changeRole: (id: number, role: 'USER' | 'ADMIN') =>
+  changeRole: (id: number, role: AuthUser['role']) =>
     request<AuthUser>(`/api/admin/users/${id}/role`, {
       method: 'PUT',
       body: JSON.stringify({ role })

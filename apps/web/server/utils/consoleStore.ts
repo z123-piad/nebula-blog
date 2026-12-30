@@ -14,7 +14,7 @@ export function saveSiteFile(file: string, value: unknown) {
   writeFileSync(path + '.tmp', JSON.stringify(value), { mode: 0o600 })
   renameSync(path + '.tmp', path)
 }
-export async function consoleAdmin(event: H3Event) {
+export async function consoleAdmin(event: H3Event, media=false) {
   setResponseHeader(event, 'Cache-Control', 'private, no-store')
   const authorization = getHeader(event, 'authorization')
   if (!authorization?.startsWith('Bearer ')) throw createError({statusCode:401})
@@ -22,7 +22,7 @@ export async function consoleAdmin(event: H3Event) {
   const result = await $fetch<{user:{role:string,enabled:boolean}}>(base + '/api/auth/me', {
     headers: { authorization }, timeout: 5000, retry: 0, redirect: 'error'
   }).catch(() => null)
-  if (!result?.user.enabled || result.user.role !== 'ADMIN') throw createError({statusCode:403, message:'需要管理员权限'})
+  if (!result?.user.enabled || (result.user.role !== 'ADMIN' && !(media && result.user.role==='EDITOR'))) throw createError({statusCode:403, message:'需要管理员权限'})
 }
 export type Traffic = {total:number, days:Record<string,Record<string,number>>}
 export const readTraffic = () => loadSiteFile<Traffic>('traffic.json', {total:0,days:{}})

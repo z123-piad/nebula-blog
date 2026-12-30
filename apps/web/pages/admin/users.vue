@@ -53,6 +53,8 @@
                 @change="onRoleChange(u, $event)"
               >
                 <option value="USER">普通用户</option>
+                <option value="EDITOR">编辑</option>
+                <option value="MODERATOR">评论审核员</option>
                 <option value="ADMIN">管理员</option>
               </select>
               <span v-else class="badge">{{ roleLabel(u.role) }}</span>
@@ -133,7 +135,7 @@ function flash(msg: string) {
 }
 
 async function onRoleChange(u: AuthUser, ev: Event) {
-  const role = (ev.target as HTMLSelectElement).value as 'USER' | 'ADMIN'
+  const role = (ev.target as HTMLSelectElement).value as AuthUser['role']
   if (role === u.role) return
 
   busyId.value = u.id
@@ -186,7 +188,7 @@ async function remove(u: AuthUser) {
 }
 
 function roleLabel(role: string) {
-  return role === 'ADMIN' ? '管理员' : '普通用户'
+  return roleNames[role as AuthUser['role']] || role
 }
 
 function formatDate(iso: string) {

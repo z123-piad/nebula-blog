@@ -25,8 +25,8 @@
       <select v-model="tag" class="form-select" aria-label="标签" @change="filterRows"><option value="">全部标签</option><option v-for="[name] in tags" :key="name">{{name}}</option></select>
       <button class="btn" @click="reset">重置</button>
       <span class="muted small">共 {{ total }} 篇</span>
-      <NuxtLink to="/admin/trash" class="btn btn-sm">回收站</NuxtLink>
-      <button v-if="selected.length" class="btn btn-sm btn-danger" :disabled="loading || deleting" @click="remove(selected)">移入回收站（{{ selected.length }}）</button>
+      <NuxtLink v-if="isAdmin" to="/admin/trash" class="btn btn-sm">回收站</NuxtLink>
+      <button v-if="isAdmin && selected.length" class="btn btn-sm btn-danger" :disabled="loading || deleting" @click="remove(selected)">移入回收站（{{ selected.length }}）</button>
     </div>
 
     <div v-if="error" class="alert error">{{ error }}</div>
@@ -44,7 +44,7 @@
         <table class="data-table">
           <thead>
             <tr>
-              <th><input type="checkbox" aria-label="全选本页" :disabled="loading || deleting" :checked="selected.length === articles.length" :indeterminate="selected.length > 0 && selected.length < articles.length" @change="selected = selected.length === articles.length ? [] : articles.map(a => a.id)"></th>
+              <th v-if="isAdmin"><input type="checkbox" aria-label="全选本页" :disabled="loading || deleting" :checked="selected.length === articles.length" :indeterminate="selected.length > 0 && selected.length < articles.length" @change="selected = selected.length === articles.length ? [] : articles.map(a => a.id)"></th>
               <th>标题</th>
               <th>分类</th><th>状态</th>
               <th>标签</th>
@@ -55,7 +55,7 @@
           </thead>
           <tbody>
             <tr v-for="a in articles" :key="a.id">
-              <td><input v-model="selected" type="checkbox" :value="a.id" :aria-label="`选择${a.title}`" :disabled="loading || deleting"></td>
+              <td v-if="isAdmin"><input v-model="selected" type="checkbox" :value="a.id" :aria-label="`选择${a.title}`" :disabled="loading || deleting"></td>
               <td>
                 <div class="art-title">{{a.pinned?'📌 ':''}}{{ a.title }}</div>
                 <div class="muted small mono">/{{ a.slug }}</div>
@@ -90,7 +90,7 @@
                   <button
                     class="btn btn-sm btn-danger"
                     :disabled="loading || deleting"
-                    @click="remove([a.id])"
+                    v-if="isAdmin" @click="remove([a.id])"
                   >
                     移入回收站
                   </button>
@@ -122,6 +122,7 @@ import type { ArticleSummary } from '~/types/article'
 useHead({ title: '文章管理' })
 definePageMeta({ middleware: 'admin', layout: 'admin' })
 
+const {isAdmin}=useAuth()
 const articles = ref<ArticleSummary[]>([])
 const loading = ref(false)
 const error = ref('')

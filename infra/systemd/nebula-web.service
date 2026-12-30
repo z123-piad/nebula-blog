@@ -4,6 +4,7 @@ After=nebula-api.service
 
 [Service]
 WorkingDirectory=%h/.openclaw/workspace/projects/nebula-blog/apps/web
+EnvironmentFile=%h/.config/nebula-blog/minio/live.env
 Environment=HOST=0.0.0.0 PORT=3000 NUXT_API_PROXY_TARGET=http://127.0.0.1:8088
 UMask=0077
 ExecStart=%h/.local/bin/nebula-node .output/server/index.mjs

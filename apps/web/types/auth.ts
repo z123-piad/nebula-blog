@@ -10,7 +10,7 @@ export interface AuthUser {
   username: string
   displayName: string
   email: string | null
-  role: 'USER' | 'ADMIN'
+  role: 'USER' | 'ADMIN' | 'EDITOR' | 'MODERATOR'
   enabled: boolean
   createdAt: string
 }

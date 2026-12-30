@@ -11,7 +11,7 @@
           <button v-else class="entry" @click="drawer=false;inbox=true"><span>{{item.icon}}</span>消息中心<b v-if="unread">{{unread}}</b></button>
         </template>
       </section></nav>
-      <footer><div class="identity"><span class="avatar">{{name.slice(0,1)}}</span><div>{{name}}<small>管理员</small></div></div><div class="footlinks"><NuxtLink to="/">↗ 前台</NuxtLink><button @click="logout()">退出登录</button></div></footer>
+      <footer><div class="identity"><span class="avatar">{{name.slice(0,1)}}</span><div>{{name}}<small>{{roleNames[user?.role || 'USER']}}</small></div></div><div class="footlinks"><NuxtLink to="/">↗ 前台</NuxtLink><button @click="logout()">退出登录</button></div></footer>
     </aside>
     <main><div class="workspace" :class="{wide:route.path==='/admin/editor'}"><slot /></div></main>
     <div v-if="inbox" class="veil inbox" @click.self="inbox=false"><section class="card" role="dialog" aria-label="消息中心">
@@ -32,6 +32,7 @@ const unread=computed(()=>messages.value.filter(m=>!seen.value.includes(m.id)).l
 const key=()=>`nebula-read-${user.value?.id}`
 function markRead(){seen.value=messages.value.map(m=>m.id);localStorage.setItem(key(),JSON.stringify(seen.value))}
 async function refresh(){
+  if(user.value?.role!=='ADMIN')return
   try {
     const [links,comments]=await Promise.all([adminFriendLinksApi.list(),adminCommentsApi.list(0,5)])
     const todo=links.filter(l=>l.status==='PENDING')
@@ -44,7 +45,8 @@ onMounted(refresh)
 watch(()=>route.fullPath,()=>{drawer.value=false;inbox.value=false;refresh()})
 watch(inbox,v=>{if(v)refresh()})
 function group(title:string, entries:string[][]){return {title,items:entries.map(([icon,label,path])=>({icon,label,path:path?'/admin'+(path==='/'?'':'/'+path):''}))}}
-const groups=[group('概览',[['📊','数据看板','/'],['🔔','消息中心']]),group('内容管理',[['📝','文章管理','articles'],['✍️','写文章','editor'],['🖼️','媒体库','media'],['💬','评论管理','comments'],['🏷️','分类与标签','categories'],['🤝','友链管理','links'],['🗑️','回收站','trash']]),group('用户与权限',[['👥','读者管理','users'],['🔐','角色与权限','roles']]),group('系统',[['⚙️','系统设置','settings']])]
+const sections=[group('概览',[['📊','数据看板','/'],['🔔','消息中心']]),group('内容管理',[['📝','文章管理','articles'],['✍️','写文章','editor'],['🖼️','媒体库','media'],['💬','评论管理','comments'],['🏷️','分类与标签','categories'],['🤝','友链管理','links'],['🗑️','回收站','trash']]),group('用户与权限',[['👥','读者管理','users'],['🔐','角色与权限','roles']]),group('系统',[['⚙️','系统设置','settings'],['📋','操作审计','audit']])]
+const groups=computed(()=>sections.map(g=>({...g,items:g.items.filter(i=>canVisit(user.value?.role,i.path))})).filter(g=>g.items.length))
 </script>
 <style scoped>
 .admin-shell{--color-bg:white;--color-surface:white;--color-surface-2:#f6f5f4;--color-text:#312f2d;--color-muted:#736f69;--color-border:#dedbd6;--color-border-light:#ebe9e5;--color-accent:#0075de;--color-blue:#0075de;--color-on-accent:white;--color-error:#be403e;--color-ok:#14803c;--color-warn:#b65000;--shadow-card:0 1px 2px #30241008,0 3px 9px #30241006;min-height:100vh;background:#f3f1ee;color:var(--color-text);font-size:14px;color-scheme:light}

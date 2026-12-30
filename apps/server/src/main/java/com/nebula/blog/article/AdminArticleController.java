@@ -51,7 +51,7 @@ public class AdminArticleController {
      * @param size   每页条数，上限 100
      * @param status 状态筛选，PUBLISHED/DRAFT，不传则全部
      */
-    @RequireAdmin
+    @RequireAdmin(also = com.nebula.blog.user.User.Role.EDITOR)
     @GetMapping
     public Page<ArticleResponse> list(
             @RequestParam(defaultValue = "0") int page,
@@ -77,7 +77,7 @@ public class AdminArticleController {
      *
      * @param slug 文章 slug
      */
-    @RequireAdmin
+    @RequireAdmin(also = com.nebula.blog.user.User.Role.EDITOR)
     @GetMapping("/{slug}")
     public ArticleResponse detail(@PathVariable String slug) {
         return repository.findBySlug(slug)

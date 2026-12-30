@@ -1,0 +1,7 @@
+[Unit]
+Description=Nebula media catalog and image backup
+[Service]
+Type=oneshot
+UMask=0077
+EnvironmentFile=%h/.config/nebula-blog/minio/live.env
+ExecStart=%h/.local/bin/nebula-node %h/.openclaw/workspace/projects/nebula-blog/infra/minio/backup.mjs
