@@ -129,6 +129,24 @@ public class SecurityConfig {
      *
      * <p>只允许配置里的来源，不能用 allowAll ——
      * 那等于任何网站都能带你的 token 调接口。
+     *
+     * <h3>为什么要有 Pattern 形式的额外来源</h3>
+     *
+     * <p>站点部署到公网后，来源变成 https://www.houttuynia.cn ——
+     * 写死的白名单里没有，浏览器就会把带 Origin 的请求拦成 403。
+     * 而「写死公网域名」又会把下次换域名/换端口的活再干一遍。
+     *
+     * <p>折中做法：显式白名单（localhost/局域网，可配）**加上**
+     * 「同源」放行 —— 即请求的 Host 就是站点自己时放行。
+     * 这样：
+     * <ul>
+     *   <li>同源访问（页面和接口同域名）永远能过 —— 这是绝大多数情况</li>
+     *   <li>跨源访问仍需在显式白名单里（保留安全锚点）</li>
+     *   <li>换域名/换端口不用改配置</li>
+     * </ul>
+     *
+     * <p>真正暴露给外网的路径都经 nginx 反代，Host 就是站点域名，
+     * 所以同源规则在这里是成立的。
      */
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
@@ -148,13 +166,60 @@ public class SecurityConfig {
                 if (!t.isEmpty() && !origins.contains(t)) origins.add(t);
             }
         }
-        config.setAllowedOrigins(origins);
+        config.setAllowedOriginPatterns(origins);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
         config.setMaxAge(3600L);
 
-        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource() {
+            @Override
+            public CorsConfiguration getCorsConfiguration(
+                    @org.springframework.lang.NonNull jakarta.servlet.http.HttpServletRequest request) {
+                CorsConfiguration cfg = super.getCorsConfiguration(request);
+                if (cfg == null) return null;
+
+                String origin = request.getHeader("Origin");
+                if (origin == null || "null".equals(origin)) return cfg;
+
+                // 同源：Origin 的 host 和请求 Host 一致（忽略端口差异）
+                try {
+                    java.net.URI originUri = java.net.URI.create(origin);
+                    String reqHost = request.getHeader("Host");
+                    String originHost = originUri.getHost();
+                    if (reqHost != null && originHost != null
+                            && hostMatches(reqHost, originHost)) {
+                        // 同源，动态加进白名单
+                        java.util.List<String> allowed =
+                                new java.util.ArrayList<>(cfg.getAllowedOriginPatterns());
+                        if (!allowed.contains(origin)) {
+                            allowed.add(origin);
+                            cfg.setAllowedOriginPatterns(allowed);
+                        }
+                    }
+                } catch (IllegalArgumentException ignored) {
+                    // Origin 格式不合法，交给默认白名单判断
+                }
+                return cfg;
+            }
+        };
         source.registerCorsConfiguration("/api/**", config);
         return source;
+    }
+
+    /**
+     * 判断 Host 头是否匹配 Origin 的 host。
+     *
+     * <p>Host 头可能带端口（www.houttuynia.cn:443），
+     * Origin 也可能带非默认端口。只比域名部分，
+     * 端口差异由 Spring 的同源规则自己处理。
+     */
+    private static boolean hostMatches(String hostHeader, String originHost) {
+        String h = hostHeader;
+        int colon = h.lastIndexOf(':');
+        // 去掉端口（注意 IPv6 字面量带方括号）
+        if (colon > 0 && h.indexOf(']') < 0) {
+            h = h.substring(0, colon);
+        }
+        return h.equalsIgnoreCase(originHost);
     }
 }
