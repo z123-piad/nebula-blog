@@ -103,14 +103,15 @@ const route = useRoute()
 const slug = computed(() => route.params.slug as string)
 
 const config = useRuntimeConfig()
-const apiBase = config.public.apiBase as string
+const apiBase = (config.public.apiBase as string) || ''
+const fetchBase = apiBase || undefined
 
 // 同 index.vue：不给泛型会推成 {}，模板里取 title/summary/content 全报错
 const { data, pending, error } = await useFetch<ArticleDetail>(
   `/api/articles/${slug.value}`,
   {
     key: `article-${slug.value}`,
-    baseURL: apiBase,
+    ...(fetchBase ? { baseURL: fetchBase } : {}),
     ...authFetchOptions()
   }
 )
@@ -127,7 +128,7 @@ const { data: navData } = await useFetch<{
   `/api/articles/${slug.value}/neighbors`,
   {
     key: `article-nav-${slug.value}`,
-    baseURL: apiBase,
+    ...(fetchBase ? { baseURL: fetchBase } : {}),
     ...authFetchOptions(),
     lazy: true,
     onResponseError: () => {}

@@ -95,10 +95,12 @@ onMounted(async () => {
   if (err) error.value = err
 
   // 探测飞书登录是否可用（失败当不可用，不影响密码登录）
+  // apiBase 为空时拼成相对路径，经 dev proxy 转发到后端
   try {
     const config = useRuntimeConfig()
+    const base = (config.public.apiBase as string) || ''
     const res = await $fetch<{ enabled: boolean }>(
-      `${config.public.apiBase}/api/auth/feishu/enabled`
+      `${base}/api/auth/feishu/enabled`
     )
     feishuEnabled.value = res.enabled
   } catch {
@@ -112,8 +114,9 @@ async function onFeishuLogin() {
   error.value = ''
   try {
     const config = useRuntimeConfig()
+    const base = (config.public.apiBase as string) || ''
     const res = await $fetch<{ url: string }>(
-      `${config.public.apiBase}/api/auth/feishu/authorize`
+      `${base}/api/auth/feishu/authorize`
     )
     window.location.href = res.url
   } catch (e) {

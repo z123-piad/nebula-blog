@@ -133,10 +133,22 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of(
+        // 白名单只允许配置里的来源，不能用 allowAll ——
+        // 那等于任何网站都能带你的 token 调接口。
+        // localhost 是本机开发，具体 IP 是局域网其他机器访问时的来源。
+        // 用环境变量可覆盖，部署时不用改代码。
+        String extra = System.getenv("NEBULA_CORS_EXTRA_ORIGINS");
+        java.util.List<String> origins = new java.util.ArrayList<>(java.util.List.of(
                 "http://localhost:3000",
-                "http://192.168.10.128:3000"
+                "http://127.0.0.1:3000"
         ));
+        if (extra != null && !extra.isBlank()) {
+            for (String o : extra.split(",")) {
+                String t = o.trim();
+                if (!t.isEmpty() && !origins.contains(t)) origins.add(t);
+            }
+        }
+        config.setAllowedOrigins(origins);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
         config.setMaxAge(3600L);

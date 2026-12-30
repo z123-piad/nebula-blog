@@ -50,7 +50,7 @@
     <!-- 出错 -->
     <div v-else-if="error" class="state error">
       加载失败：{{ error.message }}
-      <p class="muted small">请确认后端已启动在 {{ apiBase }}</p>
+      <p class="muted small">请确认后端已启动</p>
     </div>
 
     <!-- 空状态 -->
@@ -132,7 +132,10 @@ import { extractExcerpt, estimateReadMinutes } from '~/composables/useMarkdown'
 import { authFetchOptions } from '~/composables/useApi'
 
 const config = useRuntimeConfig()
-const apiBase = config.public.apiBase as string
+// 同源部署时 apiBase 为空串，useFetch 走相对路径（经 dev proxy 转发到后端）；
+// 需要跨域直连时用 NUXT_PUBLIC_API_BASE 环境变量覆盖。
+const apiBase = (config.public.apiBase as string) || ''
+const fetchBase = apiBase || undefined
 
 // ---- 状态 ----
 const page = ref(0)
@@ -148,7 +151,7 @@ const PAGE_SIZE = 5
 // 泛型必须和后端 ArticleController 的返回结构一致 —— 这是前后端契约。
 const { data, pending, error } = await useFetch<Page<ArticleSummary>>('/api/articles', {
   key: () => `articles-${page.value}-${keyword.value}-${activeTag.value}`,
-  baseURL: apiBase,
+  ...(fetchBase ? { baseURL: fetchBase } : {}),
   ...authFetchOptions(),
   query: computed(() => ({
     page: page.value,
@@ -162,7 +165,7 @@ const { data, pending, error } = await useFetch<Page<ArticleSummary>>('/api/arti
 
 const { data: tagData } = await useFetch<string[]>('/api/tags', {
   key: 'tags',
-  baseURL: apiBase,
+  ...(fetchBase ? { baseURL: fetchBase } : {}),
   ...authFetchOptions(),
   lazy: true
 })

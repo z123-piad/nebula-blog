@@ -21,14 +21,17 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     public: {
-      apiBase: process.env.NUXT_PUBLIC_API_BASE || 'http://localhost:8088'
+      // 同源相对路径：前端 dev server 已把 /api/** 代理到后端（见下方 nitro 配置）。
+      // 用相对路径后，局域网其他设备访问 192.168.1.126:3000 也能正常调接口，
+      // 不会去请求访问者自己的 localhost。需要跨域直连后端时用环境变量覆盖。
+      apiBase: process.env.NUXT_PUBLIC_API_BASE || ''
     }
   },
 
   nitro: {
     routeRules: {
       '/api/**': {
-        proxy: `${process.env.NUXT_PUBLIC_API_BASE || 'http://localhost:8088'}/api/**`
+        proxy: `${process.env.NUXT_API_PROXY_TARGET || 'http://localhost:8088'}/api/**`
       }
     }
   }
