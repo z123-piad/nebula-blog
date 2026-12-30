@@ -36,9 +36,11 @@ nebula:
     app-id: ${NEBULA_FEISHU_APP_ID:}
     # App Secret 敏感，只从环境变量注入，不写进文件
     app-secret: ${NEBULA_FEISHU_APP_SECRET:}
-    redirect-uri: ${NEBULA_FEISHU_REDIRECT_URI:http://localhost:8088/api/auth/feishu/callback}
-    # 前端地址：登录成功/失败后 302 回这里
-    frontend-base-url: ${NEBULA_FRONTEND_BASE_URL:http://localhost:3000}
+    # 回调地址：留空 = 按请求动态推导（支持 localhost/局域网/公网域名多环境）
+    # 只有在需要固定地址时才配这个环境变量
+    redirect-uri: ${NEBULA_FEISHU_REDIRECT_URI:}
+    # 前端地址：留空 = 按请求动态推导（反代时同源，直连时换 3000 端口）
+    frontend-base-url: ${NEBULA_FRONTEND_BASE_URL:}
 
 spring:
   application:

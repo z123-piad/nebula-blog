@@ -1,5 +1,6 @@
 package com.nebula.blog.auth;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -66,11 +67,11 @@ public class FeishuAuthController {
      * @return {@code {"url": "https://open.feishu.cn/open-apis/authen/v1/authorize?..."}}
      */
     @GetMapping("/authorize")
-    public AuthorizeResponse authorize() {
+    public AuthorizeResponse authorize(HttpServletRequest req) {
         if (!props.isEnabled()) {
             throw new FeishuAuthException("飞书登录未配置", 501);
         }
-        return new AuthorizeResponse(feishuAuthService.buildAuthorizeUrl());
+        return new AuthorizeResponse(feishuAuthService.buildAuthorizeUrl(resolveRedirectUri(req)));
     }
 
     /**
@@ -106,32 +107,63 @@ public class FeishuAuthController {
     public void callback(@RequestParam(value = "code", required = false) String code,
                          @RequestParam(value = "state", required = false) String state,
                          @RequestParam(value = "error", required = false) String error,
+                         HttpServletRequest req,
                          HttpServletResponse resp) throws IOException {
 
         // 用户在飞书授权页点了拒绝
         if (error != null && !error.isBlank()) {
-            redirect(resp, frontendBase() + "/login?error=" + urlEncode("已取消飞书登录"));
+            redirect(resp, resolveFrontendBase(req) + "/login?error=" + urlEncode("已取消飞书登录"));
             return;
         }
 
         try {
-            AuthResponse result = feishuAuthService.loginWithCode(code, state);
+            AuthResponse result = feishuAuthService.loginWithCode(code, state, resolveRedirectUri(req));
             // token 放 query，前端读取后立刻删掉 URL 里的 token
-            redirect(resp, frontendBase()
+            redirect(resp, resolveFrontendBase(req)
                     + "/auth/feishu/callback?token=" + urlEncode(result.token())
                     + "&user=" + urlEncode(toJson(result.user())));
         } catch (FeishuAuthException e) {
-            redirect(resp, frontendBase() + "/login?error=" + urlEncode(e.getMessage()));
+            redirect(resp, resolveFrontendBase(req) + "/login?error=" + urlEncode(e.getMessage()));
         } catch (Exception e) {
-            redirect(resp, frontendBase() + "/login?error=" + urlEncode("飞书登录失败，请重试"));
+            redirect(resp, resolveFrontendBase(req) + "/login?error=" + urlEncode("飞书登录失败，请重试"));
         }
     }
 
-    /** 前端地址（用于 302 回前端页面） */
-    private String frontendBase() {
-        // redirectUri 现在指向后端（:8088/api/auth/feishu/callback），不能用它推前端地址
-        String base = props.getFrontendBaseUrl();
-        return base != null && !base.isBlank() ? base : "http://localhost:3000";
+    /**
+     * 从请求推导回调地址（指向后端）。
+     *
+     * <p>支持三种访问方式，不用改配置重启：
+     * <ul>
+     *   <li>本机：{@code http://localhost:8088/api/auth/feishu/callback}</li>
+     *   <li>局域网：{@code http://192.168.x.x:8088/api/auth/feishu/callback}</li>
+     *   <li>公网（经 nginx 反代）：{@code https://www.houttuynia.cn/api/auth/feishu/callback}</li>
+     * </ul>
+     */
+    private String resolveRedirectUri(HttpServletRequest req) {
+        return props.resolveRedirectUri(schemeOf(req), hostOf(req));
+    }
+
+    /**
+     * 从请求推导前端地址（登录后 302 回这里）。
+     */
+    private String resolveFrontendBase(HttpServletRequest req) {
+        boolean proxied = req.getHeader("X-Forwarded-Proto") != null;
+        return props.resolveFrontendBaseUrl(schemeOf(req), hostOf(req), proxied);
+    }
+
+    /** 请求协议：反代场景优先取 X-Forwarded-Proto */
+    private static String schemeOf(HttpServletRequest req) {
+        String forwarded = req.getHeader("X-Forwarded-Proto");
+        if (forwarded != null && !forwarded.isBlank()) {
+            return forwarded.split(",")[0].trim();
+        }
+        return req.getScheme();
+    }
+
+    /** 请求 Host 头（含端口），没有时退回本地地址 */
+    private static String hostOf(HttpServletRequest req) {
+        String host = req.getHeader("Host");
+        return host != null && !host.isBlank() ? host : "localhost:8088";
     }
 
     private static void redirect(HttpServletResponse resp, String url) throws IOException {

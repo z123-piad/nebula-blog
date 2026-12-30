@@ -48,6 +48,8 @@ class FeishuAuthServiceTest {
 
     private FeishuProperties props;
     private FeishuAuthService service;
+    /** 测试用的动态回调地址 */
+    private String testRedirectUri;
     private final ObjectMapper mapper = new ObjectMapper();
 
     @BeforeEach
@@ -56,7 +58,8 @@ class FeishuAuthServiceTest {
         props.setEnabled(true);
         props.setAppId("cli_test_app");
         props.setAppSecret("test_secret");
-        props.setRedirectUri("http://localhost:3000/auth/feishu/callback");
+        // 动态推导后的回调地址（测试里固定成一个值）
+        this.testRedirectUri = "http://localhost:8088/api/auth/feishu/callback";
 
         service = new FeishuAuthService(props, userRepository, passwordHasher, tokenProvider, mapper);
     }
@@ -66,18 +69,18 @@ class FeishuAuthServiceTest {
     @Test
     @DisplayName("缺少 state 必须拒绝 —— 防 CSRF")
     void missingStateRejected() {
-        assertThatThrownBy(() -> service.loginWithCode("some-code", null))
+        assertThatThrownBy(() -> service.loginWithCode("some-code", null, testRedirectUri))
                 .isInstanceOf(FeishuAuthException.class)
                 .hasMessageContaining("state");
 
-        assertThatThrownBy(() -> service.loginWithCode("some-code", "  "))
+        assertThatThrownBy(() -> service.loginWithCode("some-code", "  ", testRedirectUri))
                 .isInstanceOf(FeishuAuthException.class);
     }
 
     @Test
     @DisplayName("伪造的 state 必须拒绝 —— 不是我们发的")
     void forgedStateRejected() {
-        assertThatThrownBy(() -> service.loginWithCode("some-code", "attacker-forged-state"))
+        assertThatThrownBy(() -> service.loginWithCode("some-code", "attacker-forged-state", testRedirectUri))
                 .isInstanceOf(FeishuAuthException.class)
                 .hasMessageContaining("state");
     }
@@ -86,18 +89,18 @@ class FeishuAuthServiceTest {
     @DisplayName("state 一次性：用过第二次必须拒绝 —— 防重放")
     void stateIsSingleUse() throws Exception {
         // 先生成一个合法 state
-        String url = service.buildAuthorizeUrl();
+        String url = service.buildAuthorizeUrl(testRedirectUri);
         String state = extractParam(url, "state");
         assertThat(state).isNotBlank();
 
         // 伪造一次成功路径不需要：直接验证 state 被消费
         // 第一次用：state 存在，会走到 code 换 token（这里 code 无效会抛 502）
         // 关键是第二次用必须在 state 校验阶段就被拒
-        assertThatThrownBy(() -> service.loginWithCode("code-1", state))
+        assertThatThrownBy(() -> service.loginWithCode("code-1", state, testRedirectUri))
                 .isInstanceOf(FeishuAuthException.class);
 
         // 第二次：state 已被 remove，必须在 state 校验就拒绝
-        assertThatThrownBy(() -> service.loginWithCode("code-2", state))
+        assertThatThrownBy(() -> service.loginWithCode("code-2", state, testRedirectUri))
                 .isInstanceOf(FeishuAuthException.class)
                 .hasMessageContaining("state");
     }
@@ -105,19 +108,19 @@ class FeishuAuthServiceTest {
     @Test
     @DisplayName("buildAuthorizeUrl 生成的 URL 包含 appId、redirect_uri、state")
     void authorizeUrlContainsRequiredParams() {
-        String url = service.buildAuthorizeUrl();
+        String url = service.buildAuthorizeUrl(testRedirectUri);
 
         assertThat(url).startsWith(props.getAuthorizeUrl());
         assertThat(url).contains("app_id=cli_test_app");
-        assertThat(url).contains("redirect_uri=" + "http%3A%2F%2Flocalhost%3A3000%2Fauth%2Ffeishu%2Fcallback");
+        assertThat(url).contains("redirect_uri=" + urlEncode(testRedirectUri));
         assertThat(url).contains("state=");
     }
 
     @Test
     @DisplayName("两次生成的 state 不同 —— 每次登录都是新随机串")
     void eachAuthorizeUrlHasFreshState() {
-        String s1 = extractParam(service.buildAuthorizeUrl(), "state");
-        String s2 = extractParam(service.buildAuthorizeUrl(), "state");
+        String s1 = extractParam(service.buildAuthorizeUrl(testRedirectUri), "state");
+        String s2 = extractParam(service.buildAuthorizeUrl(testRedirectUri), "state");
 
         assertThat(s1).isNotEqualTo(s2);
     }
@@ -127,7 +130,7 @@ class FeishuAuthServiceTest {
     @Test
     @DisplayName("飞书已绑定的用户 → 直接登录，不新建账号")
     void existingBoundUserLogsIn() throws Exception {
-        String state = extractParam(service.buildAuthorizeUrl(), "state");
+        String state = extractParam(service.buildAuthorizeUrl(testRedirectUri), "state");
 
         User bound = new User("alice", "$2a$10$hash", "Alice");
         ReflectionTestUtils.setField(bound, "id", 7L);
@@ -140,7 +143,7 @@ class FeishuAuthServiceTest {
 
         // HTTP 层会抛异常（没有真实飞书），但 state 校验和用户查找必须先走通
         // 这里验证的是：state 合法 + 用户已绑定 → 不会走到自动注册
-        assertThatThrownBy(() -> service.loginWithCode("valid-code", state))
+        assertThatThrownBy(() -> service.loginWithCode("valid-code", state, testRedirectUri))
                 .isInstanceOf(FeishuAuthException.class);
 
         // 关键断言：没有尝试新建用户
@@ -151,7 +154,7 @@ class FeishuAuthServiceTest {
     @Test
     @DisplayName("禁用用户用飞书登录 → 必须拒绝（和密码登录同一规则）")
     void disabledUserRejected() {
-        String state = extractParam(service.buildAuthorizeUrl(), "state");
+        String state = extractParam(service.buildAuthorizeUrl(testRedirectUri), "state");
 
         User disabled = new User("bob", "$2a$10$hash", "Bob");
         disabled.setEnabled(false);
@@ -160,12 +163,17 @@ class FeishuAuthServiceTest {
         when(userRepository.findByFeishuUserId("ou_feishu_disabled"))
                 .thenReturn(Optional.of(disabled));
 
-        assertThatThrownBy(() -> service.loginWithCode("code", state))
+        assertThatThrownBy(() -> service.loginWithCode("code", state, testRedirectUri))
                 .isInstanceOf(FeishuAuthException.class)
                 .hasMessageContaining("禁用");
     }
 
     // ---- 辅助 ----
+
+
+    private static String urlEncode(String s) {
+        return java.net.URLEncoder.encode(s, java.nio.charset.StandardCharsets.UTF_8);
+    }
 
     private static String extractParam(String url, String name) {
         int i = url.indexOf(name + "=");

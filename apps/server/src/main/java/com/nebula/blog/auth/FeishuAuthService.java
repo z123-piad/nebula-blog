@@ -103,16 +103,17 @@ public class FeishuAuthService {
      * 攻击者可以构造一个 code 发给受害者，让受害者用自己的飞书账号
      * 登录攻击者的账号（登录 CSRF）。
      *
+     * @param redirectUri 动态回调地址（按请求推导，支持多环境访问）
      * @return 完整的飞书授权页 URL
      */
-    public String buildAuthorizeUrl() {
+    public String buildAuthorizeUrl(String redirectUri) {
         String state = randomState();
         stateStore.put(state, System.currentTimeMillis() + STATE_TTL_MS);
         pruneExpired();
 
         return props.getAuthorizeUrl()
                 + "?app_id=" + urlEncode(props.getAppId())
-                + "&redirect_uri=" + urlEncode(props.getRedirectUri())
+                + "&redirect_uri=" + urlEncode(redirectUri)
                 + "&state=" + urlEncode(state);
     }
 
@@ -122,13 +123,14 @@ public class FeishuAuthService {
      * <p>流程见类注释。每一步失败都抛 {@link FeishuAuthException}，
      * 带上合适的 HTTP 状态码，Controller 映射给前端。
      *
-     * @param code  飞书回调带来的授权码
-     * @param state 飞书回调带来的 state，必须和我们发出的一致
+     * @param code        飞书回调带来的授权码
+     * @param state       飞书回调带来的 state，必须和我们发出的一致
+     * @param redirectUri 动态回调地址（换 token 时要传同样的值，飞书会校验一致性）
      * @return 登录结果（JWT + 用户信息）
      * @throws FeishuAuthException code/state 无效、飞书接口失败等
      */
     @Transactional
-    public AuthResponse loginWithCode(String code, String state) {
+    public AuthResponse loginWithCode(String code, String state, String redirectUri) {
         // 1. 校验 state —— 防 CSRF，且必须是一次性的
         if (state == null || state.isBlank()) {
             throw new FeishuAuthException("缺少 state 参数", 400);
@@ -152,7 +154,7 @@ public class FeishuAuthService {
                 .add("client_id", props.getAppId())
                 .add("client_secret", props.getAppSecret())
                 .add("code", code)
-                .add("redirect_uri", props.getRedirectUri())
+                .add("redirect_uri", redirectUri)
                 .build());
 
         String accessToken = text(tokenResp, "access_token");

@@ -36,11 +36,31 @@ public class FeishuProperties {
     /** 飞书应用的 App Secret（敏感，只从环境变量注入） */
     private String appSecret = "";
 
-    /** 回调地址，必须和飞书后台「安全设置」里填的完全一致（指向后端） */
-    private String redirectUri = "http://localhost:8088/api/auth/feishu/callback";
+    /**
+     * 回调地址（固定前缀部分，指向后端）。
+     *
+     * <p><b>留空时按请求动态推导</b> —— 这是支持多环境访问的关键：
+     * 本机 localhost、局域网 IP、公网域名都能用，不用改配置重启。
+     *
+     * <p>动态推导规则：{@code {scheme}://{host}/api/auth/feishu/callback}，
+     * 其中 host 取请求的 Host 头（已含端口），scheme 取 X-Forwarded-Proto
+     * （nginx 反代后是 https）或请求本身的 scheme。
+     *
+     * <p>注意：飞书后台「安全设置」里的重定向 URL 必须和实际访问的地址
+     * 完全一致，所以多域名访问时需要在飞书后台配多条。
+     */
+    private String redirectUri = "";
 
-    /** 前端地址，登录成功/失败后 302 回这里 */
-    private String frontendBaseUrl = "http://localhost:3000";
+    /**
+     * 前端地址，登录成功/失败后 302 回这里。
+     *
+     * <p><b>留空时按请求动态推导</b>，规则：
+     * <ul>
+     *   <li>经 nginx 反代（有 X-Forwarded-Proto）→ 同源，即 {scheme}://{host}</li>
+     *   <li>直连后端（localhost:8088 / 局域网IP:8088）→ 前端在 3000 端口</li>
+     * </ul>
+     */
+    private String frontendBaseUrl = "";
 
     /** 飞书授权页地址（默认国内版，海外版是 accounts.feishu.cn） */
     private String authorizeUrl = "https://open.feishu.cn/open-apis/authen/v1/authorize";
@@ -53,6 +73,47 @@ public class FeishuProperties {
 
     /** 飞书获取 tenant_access_token 的接口（旧版，部分场景仍需） */
     private String tenantTokenUrl = "https://open.feishu.cn/open-apis/auth/v3/tenant_access_token/internal";
+
+    /**
+     * 按请求推导回调地址。
+     *
+     * <p>优先用配置的固定值；留空则从请求的 scheme + host 拼。
+     *
+     * @param scheme   请求协议（http/https），已考虑 X-Forwarded-Proto
+     * @param host     请求 Host 头，含端口（如 localhost:8088、www.houttuynia.cn）
+     */
+    public String resolveRedirectUri(String scheme, String host) {
+        if (redirectUri != null && !redirectUri.isBlank()) {
+            return redirectUri;
+        }
+        return scheme + "://" + host + "/api/auth/feishu/callback";
+    }
+
+    /**
+     * 按请求推导前端地址。
+     *
+     * <p>优先用配置的固定值；留空则：经反代时同源，直连时换到 3000 端口。
+     *
+     * @param scheme      请求协议
+     * @param host        请求 Host 头（含端口）
+     * @param proxied     是否经过反向代理（nginx 设了 X-Forwarded-Proto）
+     */
+    public String resolveFrontendBaseUrl(String scheme, String host, boolean proxied) {
+        if (frontendBaseUrl != null && !frontendBaseUrl.isBlank()) {
+            return frontendBaseUrl;
+        }
+        if (proxied) {
+            // nginx 把 / 和 /api/ 都转发到同一个域名，前端后端同源
+            return scheme + "://" + host;
+        }
+        // 直连后端（:8088）：前端在同主机的 3000 端口
+        String hostname = host;
+        int colon = host.lastIndexOf(':');
+        if (colon > 0) {
+            hostname = host.substring(0, colon);
+        }
+        return "http://" + hostname + ":3000";
+    }
 
     public boolean isEnabled() { return enabled; }
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
