@@ -1057,6 +1057,37 @@ pre code {
   text-align: center;
 }
 
+/* 第三方登录（飞书） */
+.auth-card .divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0 16px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.auth-card .divider::before,
+.auth-card .divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--color-border);
+}
+
+.btn-feishu {
+  width: 100%;
+  background: #3370ff;
+  border-color: #3370ff;
+  color: #fff;
+  font-weight: 600;
+}
+
+.btn-feishu:hover:not(:disabled) {
+  opacity: 0.9;
+  color: #fff;
+}
+
 /* ============================================================
    管理后台
    ============================================================ */

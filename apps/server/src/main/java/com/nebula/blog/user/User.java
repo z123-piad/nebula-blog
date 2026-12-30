@@ -40,9 +40,27 @@ public class User {
     @Column(nullable = false, length = 50, unique = true)
     private String username;
 
-    /** BCrypt 哈希值，绝不明文存储 */
-    @Column(nullable = false, length = 100)
+    /** BCrypt 哈希值，绝不明文存储。
+     *
+     * <p>飞书登录创建的账号没有密码，此字段存占位值
+     * （以 {@code feishu:} 开头），PasswordHasher 永远匹配不上。
+     */
+    @Column(length = 100)
     private String passwordHash;
+
+    /**
+     * 飞书 user_id（关联键）。
+     *
+     * <p>飞书登录用户用这个字段和飞书身份绑定，为空表示是
+     * 本地注册的账号（或尚未绑定飞书）。唯一索引保证
+     * 一个飞书账号只绑一个本地账号。
+     */
+    @Column(name = "feishu_user_id", length = 64, unique = true)
+    private String feishuUserId;
+
+    /** 头像 URL（飞书登录时同步过来） */
+    @Column(length = 500)
+    private String avatarUrl;
 
     /** 显示名，可与 username 不同 */
     @Column(length = 100)
@@ -94,6 +112,10 @@ public class User {
     public void setUsername(String username) { this.username = username; }
     public String getPasswordHash() { return passwordHash; }
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
+    public String getFeishuUserId() { return feishuUserId; }
+    public void setFeishuUserId(String feishuUserId) { this.feishuUserId = feishuUserId; }
+    public String getAvatarUrl() { return avatarUrl; }
+    public void setAvatarUrl(String avatarUrl) { this.avatarUrl = avatarUrl; }
     public String getDisplayName() { return displayName; }
     public void setDisplayName(String displayName) { this.displayName = displayName; }
     public String getEmail() { return email; }

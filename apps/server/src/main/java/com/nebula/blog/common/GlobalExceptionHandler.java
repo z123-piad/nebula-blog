@@ -3,6 +3,7 @@ package com.nebula.blog.common;
 import com.nebula.blog.article.ArticleNotFoundException;
 import com.nebula.blog.article.SlugConflictException;
 import com.nebula.blog.auth.AuthException;
+import com.nebula.blog.auth.FeishuAuthException;
 import com.nebula.blog.auth.ForbiddenException;
 import com.nebula.blog.comment.CommentNotFoundException;
 import com.nebula.blog.user.DuplicateUserException;
@@ -81,6 +82,26 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, Object>> handleForbidden(ForbiddenException e) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(errorBody(403, "Forbidden", e.getMessage()));
+    }
+
+    /**
+     * 飞书 OAuth 登录失败 → 用异常自带的状态码。
+     *
+     * <p>不固定 401：飞书登录失败有多种情况，语义不同：
+     * <ul>
+     *   <li>400 —— state/code 缺失或无效，用户该重试</li>
+     *   <li>403 —— 账号被禁用，用户该联系管理员</li>
+     *   <li>501 —— 飞书登录未配置，管理员该去配环境变量</li>
+     *   <li>502 —— 飞书服务不可用，稍后重试</li>
+     * </ul>
+     * 固定返回 401 会让前端误判成「登录态失效」而跳登录页循环。
+     */
+    @ExceptionHandler(FeishuAuthException.class)
+    public ResponseEntity<Map<String, Object>> handleFeishu(FeishuAuthException e) {
+        HttpStatus status = HttpStatus.resolve(e.getHttpStatus());
+        if (status == null) status = HttpStatus.INTERNAL_SERVER_ERROR;
+        return ResponseEntity.status(status)
+                .body(errorBody(status.value(), status.getReasonPhrase(), e.getMessage()));
     }
 
     /** 资源不存在 → 404 */

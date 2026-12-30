@@ -43,6 +43,19 @@
           <NuxtLink to="/register" class="link">还没有账号？去注册</NuxtLink>
         </div>
       </form>
+
+      <!-- 第三方登录（飞书配置了才显示） -->
+      <template v-if="feishuEnabled">
+        <div class="divider"><span>或</span></div>
+        <button
+          class="btn btn-feishu"
+          type="button"
+          :disabled="feishuLoading"
+          @click="onFeishuLogin"
+        >
+          {{ feishuLoading ? '跳转中…' : '使用飞书登录' }}
+        </button>
+      </template>
     </div>
   </div>
 </template>
@@ -70,6 +83,43 @@ if (import.meta.client && isLoggedIn.value) {
 // 从注册页跳过来时带的提示
 if (route.query.registered === '1') {
   notice.value = '注册成功，请登录'
+}
+
+// 飞书登录：后端没配置时隐藏按钮
+const feishuEnabled = ref(false)
+const feishuLoading = ref(false)
+
+onMounted(async () => {
+  // 后端返回 error 参数时（飞书授权失败重定向回来）展示
+  const err = typeof route.query.error === 'string' ? route.query.error : ''
+  if (err) error.value = err
+
+  // 探测飞书登录是否可用（失败当不可用，不影响密码登录）
+  try {
+    const config = useRuntimeConfig()
+    const res = await $fetch<{ enabled: boolean }>(
+      `${config.public.apiBase}/api/auth/feishu/enabled`
+    )
+    feishuEnabled.value = res.enabled
+  } catch {
+    feishuEnabled.value = false
+  }
+})
+
+/** 跳转飞书授权页 */
+async function onFeishuLogin() {
+  feishuLoading.value = true
+  error.value = ''
+  try {
+    const config = useRuntimeConfig()
+    const res = await $fetch<{ url: string }>(
+      `${config.public.apiBase}/api/auth/feishu/authorize`
+    )
+    window.location.href = res.url
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : '无法发起飞书登录'
+    feishuLoading.value = false
+  }
 }
 
 async function onSubmit() {

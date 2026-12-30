@@ -26,4 +26,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     /** 只找启用的用户（登录时用，禁用用户不能登录） */
     Optional<User> findByUsernameAndEnabled(String username, boolean enabled);
+
+    /** 按飞书 user_id 查找（飞书登录时用） */
+    Optional<User> findByFeishuUserId(String feishuUserId);
 }

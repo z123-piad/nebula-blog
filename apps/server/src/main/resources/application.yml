@@ -12,8 +12,7 @@ nebula:
     allowed-origins: http://localhost:3000,http://192.168.10.128:3000
   search:
     # 是否启用混合检索（false 时退回纯 LIKE 查询）
-    enabled: true
-    # Elasticsearch
+    enabled: true    # Elasticsearch
     es-url: ${NEBULA_ES_URL:http://localhost:9200}
     es-username: ${NEBULA_ES_USERNAME:elastic}
     # 密码不能写进文件（仓库要推 GitHub），用环境变量注入
@@ -29,6 +28,17 @@ nebula:
     rrf-k: 60
     # 每路检索取前多少条
     vector-top-k: 20
+  feishu:
+    # 飞书 OAuth 登录。没配 appId 时 enabled=false，前端隐藏登录按钮
+    # 申请入口: https://open.feishu.cn/app → 创建企业自建应用
+    # 安全设置里把重定向 URL 加上（必须和 redirect-uri 完全一致）
+    enabled: ${NEBULA_FEISHU_ENABLED:false}
+    app-id: ${NEBULA_FEISHU_APP_ID:}
+    # App Secret 敏感，只从环境变量注入，不写进文件
+    app-secret: ${NEBULA_FEISHU_APP_SECRET:}
+    redirect-uri: ${NEBULA_FEISHU_REDIRECT_URI:http://localhost:8088/api/auth/feishu/callback}
+    # 前端地址：登录成功/失败后 302 回这里
+    frontend-base-url: ${NEBULA_FRONTEND_BASE_URL:http://localhost:3000}
 
 spring:
   application:

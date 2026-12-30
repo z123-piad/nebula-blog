@@ -198,7 +198,11 @@ export const authApi = {
       body: JSON.stringify(payload)
     }),
   me: () => request<{ user: AuthUser }>('/api/auth/me'),
-  logout: () => request<void>('/api/auth/logout', { method: 'POST' })
+  logout: () => request<void>('/api/auth/logout', { method: 'POST' }),
+  /** 获取飞书授权页 URL（后端生成，含一次性 state） */
+  feishuAuthorize: () => request<{ url: string }>('/api/auth/feishu/authorize'),
+  /** 飞书登录是否已在后端配置（没配置时隐藏按钮） */
+  feishuEnabled: () => request<{ enabled: boolean }>('/api/auth/feishu/enabled')
 }
 
 /** 管理后台 API */

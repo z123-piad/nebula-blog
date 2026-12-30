@@ -86,6 +86,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/articles/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/tags").permitAll()
                 .requestMatchers("/api/auth/login", "/api/auth/register").permitAll()
+                // 飞书 OAuth 登录（公开，登录本来就不需要先登录）
+                .requestMatchers("/api/auth/feishu/**").permitAll()
                 // 健康检查
                 .requestMatchers("/actuator/**", "/h2-console/**").permitAll()
                 // 其余全部需要登录
