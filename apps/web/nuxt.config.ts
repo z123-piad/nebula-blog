@@ -5,6 +5,16 @@ export default defineNuxtConfig({
 
   modules: [],
 
+  // dev server 的 Host 白名单 —— 经 frp 隧道从公网访问时，
+  // Host 头是域名（www.houttuynia.cn），不加进去会被 Vite 拦成 403。
+  // allowedHosts: true 表示不限制（dev server 只监听本机/局域网，
+  // 公网流量都经过 nginx 反代进来，风险可控）。
+  vite: {
+    server: {
+      allowedHosts: true
+    }
+  },
+
   css: ['~/assets/css/main.css'],
 
   app: {
