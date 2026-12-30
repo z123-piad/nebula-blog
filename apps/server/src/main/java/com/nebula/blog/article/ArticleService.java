@@ -68,9 +68,11 @@ public class ArticleService {
      *
      * @param keyword 关键词，可为 null
      * @param tag     标签，可为 null
+     * @param categoryId 分类 id，可为 null
      */
     @Transactional(readOnly = true)
-    public Page<ArticleResponse> search(String keyword, String tag, Pageable pageable) {
+    public Page<ArticleResponse> search(String keyword, String tag, Long categoryId,
+                                        Pageable pageable) {
         // 空字符串统一当作 null，避免 SQL 里出现 LIKE '%%'
         String k = blankToNull(keyword);
         String t = blankToNull(tag);
@@ -78,11 +80,12 @@ public class ArticleService {
         // 有关键词且没指定标签时走混合检索（ES + 向量 + RRF）。
         // 指定了标签就退回 LIKE —— 标签筛选是精确匹配，
         // 混合检索的语义相关度排序对它没意义。
-        if (k != null && t == null) {
+        // 分类筛选也走 LIKE：分类是精确 id 匹配，同理。
+        if (k != null && t == null && categoryId == null) {
             return searchService.search(k, pageable);
         }
 
-        return repository.searchPublished(k, t, pageable)
+        return repository.searchPublished(k, t, categoryId, pageable)
                 .map(ArticleResponse::summaryOf);
     }
 
@@ -127,6 +130,10 @@ public class ArticleService {
         a.setSummary(req.summary());
         a.setContent(req.content());
         a.setTags(req.tags());
+        // categoryId 可空，前端不传就是 null（未分类）。
+        // 这里不做「分类是否存在」的校验 —— 那是 CategoryService 的职责，
+        // 而且分类 id 由下拉框给出，正常路径不会出现脏值。
+        a.setCategoryId(req.categoryId());
         a.setStatus(req.status() == null ? Article.Status.DRAFT : req.status());
         Article saved = repository.save(a);
         publishChanged(saved);
@@ -154,6 +161,7 @@ public class ArticleService {
         a.setSummary(req.summary());
         a.setContent(req.content());
         a.setTags(req.tags());
+        a.setCategoryId(req.categoryId());
         if (req.status() != null) {
             a.setStatus(req.status());
         }

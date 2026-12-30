@@ -3,6 +3,12 @@ server:
 
 # ---- 应用自定义配置 ----
 nebula:
+  # 站点对外信息：RSS / sitemap / 页面 meta 都从这里取。
+  # 生产环境用环境变量覆盖成 https://www.houttuynia.cn
+  site:
+    base-url: ${NEBULA_SITE_BASE_URL:http://localhost:3000}
+    title: ${NEBULA_SITE_TITLE:Nebula Blog}
+    description: ${NEBULA_SITE_DESCRIPTION:个人博客}
   security:
     # JWT 密钥：生产环境必须换成环境变量注入，不能写在这里
     jwt-secret: ${NEBULA_JWT_SECRET:dev-only-secret-key-must-be-32-bytes-minimum!!}

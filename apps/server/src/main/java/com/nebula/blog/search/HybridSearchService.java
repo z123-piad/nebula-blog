@@ -236,7 +236,7 @@ public class HybridSearchService {
         if (k == null || k.isBlank()) {
             // 没有关键词就退回普通分页列表
             return articleRepository
-                    .searchPublished(null, null, pageable)
+                    .searchPublished(null, null, null, pageable)
                     .map(ArticleResponse::summaryOf);
         }
 
@@ -327,7 +327,7 @@ public class HybridSearchService {
     private Page<ArticleResponse> fallbackLike(String keyword, Pageable pageable) {
         log.warn("[Search] 全文和向量检索都不可用，退回 LIKE 查询");
         return articleRepository
-                .searchPublished(keyword, null, pageable)
+                .searchPublished(keyword, null, null, pageable)
                 .map(ArticleResponse::summaryOf);
     }
 

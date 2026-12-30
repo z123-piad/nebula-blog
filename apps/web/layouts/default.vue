@@ -6,10 +6,13 @@
 
         <nav class="nav">
           <NuxtLink to="/">首页</NuxtLink>
+          <NuxtLink to="/archive">归档</NuxtLink>
+          <NuxtLink to="/categories">分类</NuxtLink>
+          <NuxtLink to="/links">友链</NuxtLink>
           <NuxtLink to="/about">关于</NuxtLink>
 
           <!-- 管理员才看到的入口 -->
-          <NuxtLink v-if="isAdmin" to="/admin/users" class="btn nav-auth">👥 用户管理</NuxtLink>
+          <NuxtLink v-if="isAdmin" to="/admin" class="btn nav-auth">🛠️ 管理后台</NuxtLink>
 
           <button
             class="theme-toggle"
@@ -28,9 +31,9 @@
           <!-- 已登录：显示用户名 + 退出 -->
           <template v-else>
             <NuxtLink to="/write" class="nav-write">✍️ 写文章</NuxtLink>
-            <span class="nav-user" :title="user?.username">
+            <NuxtLink to="/me" class="nav-user" :title="'个人中心'">
               {{ user?.displayName || user?.username }}
-            </span>
+            </NuxtLink>
             <button class="btn btn-sm btn-ghost" @click="onLogout">退出</button>
           </template>
         </nav>

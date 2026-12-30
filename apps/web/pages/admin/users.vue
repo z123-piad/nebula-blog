@@ -1,9 +1,9 @@
 <template>
-  <div class="page">
+  <div>
     <div class="page-head">
       <div>
-        <h1>用户管理</h1>
-        <p class="muted">管理员功能：查看、改角色、禁用、删除用户</p>
+        <h1 class="admin-title">用户管理</h1>
+        <p class="admin-sub">管理员功能：查看、改角色、禁用、删除用户</p>
       </div>
       <button class="btn btn-ghost" :disabled="loading" @click="load">
         🔄 刷新
@@ -90,7 +90,7 @@ import type { AuthUser } from '~/types/auth'
 useHead({ title: '用户管理' })
 
 // 管理员页面：路由中间件在服务端就拦住非管理员
-definePageMeta({ middleware: 'admin' })
+definePageMeta({ middleware: 'admin', layout: 'admin' })
 
 const { user: me } = useAuth()
 

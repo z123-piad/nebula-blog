@@ -13,12 +13,13 @@ import jakarta.validation.constraints.Size;
  *   <li>校验规则和持久化模型解耦</li>
  * </ul>
  *
- * @param slug     URL 标识，只允许小写字母、数字和连字符
- * @param title    标题
- * @param summary  摘要
- * @param content  Markdown 正文
- * @param tags     标签，逗号分隔
- * @param status   状态
+ * @param slug       URL 标识，只允许小写字母、数字和连字符
+ * @param title      标题
+ * @param summary    摘要
+ * @param content    Markdown 正文
+ * @param tags       标签，逗号分隔
+ * @param categoryId 所属分类 id，可空（未分类）
+ * @param status     状态
  * @author nebula
  */
 public record ArticleRequest(
@@ -38,6 +39,8 @@ public record ArticleRequest(
 
         @Size(max = 300, message = "标签最长 300 字符")
         String tags,
+
+        Long categoryId,
 
         Article.Status status
 ) {

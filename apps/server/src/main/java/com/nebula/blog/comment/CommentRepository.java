@@ -1,5 +1,7 @@
 package com.nebula.blog.comment;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -57,4 +59,56 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
 
     /** 某用户的文章评论数，用于删除前提示 */
     long countByAuthorId(Long authorId);
+
+    /**
+     * 指定时间之后评论过的用户 id（去重）。
+     *
+     * <p>数据看板统计活跃用户用。
+     *
+     * @param since 起始时间
+     * @return 用户 id 列表，authorId 为 null 的评论会被排除
+     */
+    @Query("SELECT DISTINCT c.authorId FROM Comment c "
+            + "WHERE c.authorId IS NOT NULL AND c.createdAt >= :since")
+    java.util.List<Long> findDistinctAuthorIdAfter(
+            @Param("since") java.time.Instant since);
+
+    /**
+     * 指定时间之后的评论数（数据看板用）。
+     *
+     * @param since 起始时间
+     * @return 评论条数
+     */
+    @Query("SELECT COUNT(c) FROM Comment c WHERE c.createdAt >= :since")
+    long countAfter(@Param("since") java.time.Instant since);
+
+    /**
+     * 分页查主评论（全站，不限文章）。
+     *
+     * <p>管理后台的「评论流」用：跨文章看最新评论。
+     * 前台是按文章查（{@code findByArticleIdAndParentIdIsNullOrderByCreatedAtAsc}），
+     * 这里不分文章，所以单独一条。
+     */
+    Page<Comment> findByParentIdIsNull(Pageable pageable);
+
+    /**
+     * 分页查某文章的主评论。
+     *
+     * <p>管理后台按文章筛选评论时用，带分页和排序。
+     * 前台那条不分页、固定正序，是给评论区用的。
+     */
+    Page<Comment> findByArticleIdAndParentIdIsNull(Long articleId, Pageable pageable);
+
+    /**
+     * 一次性取出多条主评论的所有回复。
+     *
+     * <p>管理后台列表页避免 N+1：一页 20 条主评论，
+     * 如果每条单独查一次回复就是 20 次往返。
+     * 用 IN 一次查完，在内存里按 parentId 分组。
+     *
+     * @param rootIds 主评论 id 列表
+     * @return 所有回复，顺序不保证（调用方自己分组）
+     */
+    @Query("SELECT c FROM Comment c WHERE c.parentId IN :rootIds ORDER BY c.createdAt ASC")
+    List<Comment> findRepliesByRootIds(@Param("rootIds") List<Long> rootIds);
 }

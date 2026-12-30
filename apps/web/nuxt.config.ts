@@ -40,6 +40,25 @@ export default defineNuxtConfig({
 
   nitro: {
     routeRules: {
+      // 文章详情：SSR + 缓存 60s —— 首字节快很多，
+      // 代价是新发的文章最迟 1 分钟才反映到 HTML
+      // （搜索引擎和读者都感知不到这个延迟）
+      '/article/**': {
+        prerender: false,
+        swr: 60
+      },
+      // RSS / sitemap 由后端生成，前端只做转发。
+      // dev 环境走 Vite proxy，生产走下面的 nitro handler。
+      '/feed.xml': {
+        cors: true,
+        headers: { 'cache-control': 'public, max-age=300' },
+        proxy: `${process.env.NUXT_API_PROXY_TARGET || 'http://localhost:8088'}/feed.xml`
+      },
+      '/sitemap.xml': {
+        cors: true,
+        headers: { 'cache-control': 'public, max-age=300' },
+        proxy: `${process.env.NUXT_API_PROXY_TARGET || 'http://localhost:8088'}/sitemap.xml`
+      },
       '/api/**': {
         proxy: `${process.env.NUXT_API_PROXY_TARGET || 'http://localhost:8088'}/api/**`
       }

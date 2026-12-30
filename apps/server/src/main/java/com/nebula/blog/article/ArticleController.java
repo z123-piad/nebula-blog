@@ -57,19 +57,21 @@ public class ArticleController {
      * @param size    每页条数，上限 50
      * @param keyword 关键词
      * @param tag     标签
+     * @param categoryId 分类 id，可选
      */
     @GetMapping("/articles")
     public Page<ArticleResponse> list(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(required = false) String keyword,
-            @RequestParam(required = false) String tag) {
+            @RequestParam(required = false) String tag,
+            @RequestParam(required = false) Long categoryId) {
 
         int safeSize = Math.min(Math.max(size, 1), MAX_PAGE_SIZE);
         int safePage = Math.max(page, 0);
 
         Pageable pageable = PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.DESC, "publishedAt"));
-        return service.search(keyword, tag, pageable);
+        return service.search(keyword, tag, categoryId, pageable);
     }
 
     /**

@@ -26,6 +26,21 @@ import type {
   RegisterPayload
 } from '~/types/auth'
 import type { CommentItem, CommentPayload } from '~/types/comment'
+import type {
+  AdminComment,
+  Dashboard
+} from '~/types/admin'
+import type {
+  ArticleDetail,
+  ArticleStatus,
+  ArticleSummary,
+  Page
+} from '~/types/article'
+import type {
+  ProfileResponse,
+  ProfileUpdatePayload,
+  ChangePasswordPayload
+} from '~/types/me'
 
 /** 后端地址，来自 nuxt.config.ts 的 runtimeConfig */
 function apiBase(): string {
@@ -151,6 +166,70 @@ export const articlesApi = {
     })
 }
 
+/** 分类 API */
+export const categoriesApi = {
+  /** 全部分类 + 文章计数（侧栏/分类列表用） */
+  list: () =>
+    request<import('~/types/category').Category[]>(`/api/categories`),
+  /** 单个分类（分类页头用） */
+  detail: (slug: string) =>
+    request<import('~/types/category').Category>(
+      `/api/categories/${encodeURIComponent(slug)}`
+    )
+}
+
+/** 友链 API（前台，只返回已展示的） */
+export const friendLinksApi = {
+  list: () =>
+    request<import('~/types/category').FriendLink[]>(`/api/friend-links`)
+}
+
+/** 管理端：分类管理 */
+export const adminCategoriesApi = {
+  list: () =>
+    request<import('~/types/category').Category[]>('/api/admin/categories'),
+  create: (payload: unknown) =>
+    request<import('~/types/category').Category>('/api/admin/categories', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    }),
+  update: (id: number, payload: unknown) =>
+    request<import('~/types/category').Category>(
+      `/api/admin/categories/${id}`,
+      { method: 'PUT', body: JSON.stringify(payload) }
+    ),
+  remove: (id: number) =>
+    request<void>(`/api/admin/categories/${id}`, { method: 'DELETE' })
+}
+
+/** 管理端：友链管理 */
+export const adminFriendLinksApi = {
+  list: () =>
+    request<import('~/types/category').FriendLink[]>('/api/admin/friend-links'),
+  create: (payload: unknown) =>
+    request<import('~/types/category').FriendLink>('/api/admin/friend-links', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    }),
+  update: (id: number, payload: unknown) =>
+    request<import('~/types/category').FriendLink>(
+      `/api/admin/friend-links/${id}`,
+      { method: 'PUT', body: JSON.stringify(payload) }
+    ),
+  remove: (id: number) =>
+    request<void>(`/api/admin/friend-links/${id}`, { method: 'DELETE' }),
+  approve: (id: number) =>
+    request<import('~/types/category').FriendLink>(
+      `/api/admin/friend-links/${id}/approve`,
+      { method: 'POST' }
+    ),
+  reject: (id: number) =>
+    request<import('~/types/category').FriendLink>(
+      `/api/admin/friend-links/${id}/reject`,
+      { method: 'POST' }
+    )
+}
+
 /**
  * useFetch 用的请求选项。
  *
@@ -223,4 +302,114 @@ export const adminApi = {
     }),
   remove: (id: number) =>
     request<void>(`/api/admin/users/${id}`, { method: 'DELETE' })
+}
+
+/**
+ * 管理后台 API —— 数据看板。
+ *
+ * <p>和上面的用户管理分开：它们是不同的业务域，
+ * 放一起会让 adminApi 越长越长。将来加别的管理功能同理。
+ */
+export const dashboardApi = {
+  /** 首页看板：各项统计 + 热门文章 + 最新评论 + 标签云 */
+  overview: () => request<Dashboard>('/api/admin/dashboard')
+}
+
+/**
+ * 管理后台 API —— 文章管理。
+ *
+ * <p>和前台 {@link articlesApi} 的区别：前台只返回已发布，
+ * 管理端能看到草稿、能按状态筛选、能拿到正文。
+ */
+export const adminArticlesApi = {
+  /** 文章总览（含草稿），按更新时间倒序 */
+  list: (page = 0, size = 20, status?: ArticleStatus | null) => {
+    const params = new URLSearchParams({
+      page: String(page),
+      size: String(size)
+    })
+    // status 为 null/undefined 时不过滤，由后端返回全部
+    if (status) params.set('status', status)
+    return request<Page<import('~/types/article').ArticleSummary>>(
+      `/api/admin/articles?${params.toString()}`
+    )
+  },
+  /** 单篇文章详情（含正文，草稿也能查） */
+  detail: (slug: string) =>
+    request<ArticleDetail>(
+      `/api/admin/articles/${encodeURIComponent(slug)}`
+    ),
+  /** 删除文章（管理端，会连带删评论和搜索索引） */
+  remove: (slug: string) =>
+    request<void>(`/api/admin/articles/${encodeURIComponent(slug)}`, {
+      method: 'DELETE'
+    })
+}
+
+/**
+ * 管理后台 API —— 评论管理。
+ *
+ * <p>删除评论复用前台的 CommentController（{@link commentApi.remove}），
+ * 那里已经做了「作者本人或管理员才能删」的校验，
+ * 不重复实现一遍。
+ */
+export const adminCommentsApi = {
+  /** 全站评论流，按主评论分页 */
+  list: (page = 0, size = 20, articleId?: number) => {
+    const params = new URLSearchParams({
+      page: String(page),
+      size: String(size)
+    })
+    if (articleId != null) params.set('articleId', String(articleId))
+    return request<Page<AdminComment>>(
+      `/api/admin/comments?${params.toString()}`
+    )
+  }
+}
+
+/** 评论 API（前台视角，按文章查） */
+export const commentApi = {
+  /** 列出某篇文章的评论（主评论带回复） */
+  list: (slug: string) =>
+    request<CommentItem[]>(
+      `/api/articles/${encodeURIComponent(slug)}/comments`
+    ),
+  /** 发表评论（主评论不传 parentId，回复传父评论 id） */
+  create: (slug: string, payload: CommentPayload) =>
+    request<CommentItem>(
+      `/api/articles/${encodeURIComponent(slug)}/comments`,
+      { method: 'POST', body: JSON.stringify(payload) }
+    ),
+  /** 删除评论（作者本人或管理员） */
+  remove: (id: number) =>
+    request<void>(`/api/comments/${id}`, { method: 'DELETE' })
+}
+
+/**
+ * 「我的」API —— 个人中心。
+ *
+ * <p>和 {@link adminApi} 的区别：那边是「站长看别人」，
+ * 这边是「用户看自己」。后端路径是 /api/me，
+ * 操作对象永远是当前登录者，不带 id。
+ */
+export const meApi = {
+  /** 当前用户资料（含 bio / avatarUrl） */
+  profile: () => request<ProfileResponse>('/api/me'),
+  /** 修改个人资料：传 null 的字段不改，传空串则清空 */
+  updateProfile: (payload: ProfileUpdatePayload) =>
+    request<ProfileResponse>('/api/me', {
+      method: 'PUT',
+      body: JSON.stringify(payload)
+    }),
+  /** 修改密码：旧密码错返回 401，成功 204 */
+  changePassword: (payload: ChangePasswordPayload) =>
+    request<void>('/api/me/password', {
+      method: 'PUT',
+      body: JSON.stringify(payload)
+    }),
+  /** 我写的文章（含草稿），按更新时间倒序 */
+  articles: (page = 0, size = 20) =>
+    request<Page<ArticleSummary>>(
+      `/api/me/articles?page=${page}&size=${size}`
+    )
 }

@@ -10,7 +10,8 @@ import java.time.Instant;
  * <ul>
  *   <li>{@code slug} 是 URL 友好的唯一标识，比自增 ID 更适合做地址</li>
  *   <li>{@code status} 用枚举而非布尔，方便以后扩展「草稿/定时发布」</li>
- *   <li>标签用逗号分隔的字符串存，M1 阶段够用；M3 会拆成独立的关联表</li>
+ *   <li>标签用逗号分隔的字符串存，M1 阶段够用；分类单独建表（{@link com.nebula.blog.category.Category}），
+ *       文章只存 {@code categoryId} —— 刻意的不对称：分类要改名/排序/计数/单独访问，标签只是筛选条件</li>
  *   <li>{@code authorId} 只存 id 不存 {@code @ManyToOne} 关联 —— M2 只需要知道作者是谁，
  *       还不需要「查某个用户的所有文章」这种查询。加了关联就得处理懒加载、级联删除，
  *       M3 做评论时再一起考虑</li>
@@ -22,7 +23,9 @@ import java.time.Instant;
 @Table(name = "articles", indexes = {
         @Index(name = "idx_articles_slug", columnList = "slug", unique = true),
         @Index(name = "idx_articles_status", columnList = "status"),
-        @Index(name = "idx_articles_published_at", columnList = "publishedAt")
+        @Index(name = "idx_articles_published_at", columnList = "publishedAt"),
+        // 前台「分类页」要按 categoryId 过滤，必须有索引
+        @Index(name = "idx_articles_category_id", columnList = "categoryId")
 })
 public class Article {
 
@@ -78,6 +81,19 @@ public class Article {
      */
     @Column
     private Long authorId;
+
+    /**
+     * 所属分类 id（对应 categories.id），可空。
+     *
+     * <p>为什么用 Long 而不是 {@code @ManyToOne Category}：和 {@code authorId}
+     * 同一个理由 —— 分类不需要关联查询，只需要「这篇文章属于哪个分类」。
+     * 加了关联就要处理懒加载和级联删除，而「删分类时文章怎么办」是另一个
+     * 需要单独决策的问题（见 {@code CategoryService.delete}）。
+     *
+     * <p>可空：允许「未分类」，比强制每篇文章都有分类更现实。
+     */
+    @Column
+    private Long categoryId;
 
     /** 创建时间 */
     @Column(nullable = false, updatable = false)
@@ -137,6 +153,9 @@ public class Article {
 
     public Long getAuthorId() { return authorId; }
     public void setAuthorId(Long authorId) { this.authorId = authorId; }
+
+    public Long getCategoryId() { return categoryId; }
+    public void setCategoryId(Long categoryId) { this.categoryId = categoryId; }
 
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }

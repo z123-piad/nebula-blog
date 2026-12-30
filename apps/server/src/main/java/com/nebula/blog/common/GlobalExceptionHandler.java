@@ -5,7 +5,10 @@ import com.nebula.blog.article.SlugConflictException;
 import com.nebula.blog.auth.AuthException;
 import com.nebula.blog.auth.FeishuAuthException;
 import com.nebula.blog.auth.ForbiddenException;
+import com.nebula.blog.category.CategoryNotFoundException;
+import com.nebula.blog.category.CategorySlugConflictException;
 import com.nebula.blog.comment.CommentNotFoundException;
+import com.nebula.blog.friendlink.FriendLinkNotFoundException;
 import com.nebula.blog.user.DuplicateUserException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -109,6 +112,27 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, Object>> handleNotFound(ArticleNotFoundException e) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(errorBody(404, "Not Found", e.getMessage()));
+    }
+
+    /** 分类不存在 → 404 */
+    @ExceptionHandler(CategoryNotFoundException.class)
+    public ResponseEntity<Map<String, Object>> handleCategoryNotFound(CategoryNotFoundException e) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(errorBody(404, "Not Found", e.getMessage()));
+    }
+
+    /** 友链不存在 → 404 */
+    @ExceptionHandler(FriendLinkNotFoundException.class)
+    public ResponseEntity<Map<String, Object>> handleFriendLinkNotFound(FriendLinkNotFoundException e) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(errorBody(404, "Not Found", e.getMessage()));
+    }
+
+    /** 分类 slug 冲突 → 409 */
+    @ExceptionHandler(CategorySlugConflictException.class)
+    public ResponseEntity<Map<String, Object>> handleCategoryConflict(CategorySlugConflictException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(errorBody(409, "Conflict", e.getMessage()));
     }
 
     /** 评论不存在 → 404 */

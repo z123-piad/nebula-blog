@@ -18,6 +18,8 @@ export interface ArticleSummary {
   status: ArticleStatus
   /** 作者用户 id，无主文章（M2 之前的历史数据）为 null */
   authorId: number | null
+  /** 所属分类 id，未分类为 null */
+  categoryId: number | null
   viewCount: number
   createdAt: string
   updatedAt: string

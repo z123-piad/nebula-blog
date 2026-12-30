@@ -1,6 +1,11 @@
 package com.nebula.blog.article;
 
+import com.nebula.blog.article.ArticleRepository;
 import com.nebula.blog.auth.PasswordHasher;
+import com.nebula.blog.category.Category;
+import com.nebula.blog.category.CategoryRepository;
+import com.nebula.blog.friendlink.FriendLink;
+import com.nebula.blog.friendlink.FriendLinkRepository;
 import com.nebula.blog.user.User;
 import com.nebula.blog.user.UserRepository;
 import org.springframework.boot.CommandLineRunner;
@@ -33,15 +38,26 @@ public class SeedData implements CommandLineRunner {
 
     private final ArticleRepository repository;
     private final UserRepository userRepository;
+    private final CategoryRepository categoryRepository;
+    private final FriendLinkRepository friendLinkRepository;
 
-    public SeedData(ArticleRepository repository, UserRepository userRepository) {
+    /** 种子分类 id（slug → id），文章挂分类用 */
+    private final java.util.Map<String, Long> catIds = new java.util.HashMap<>();
+
+    public SeedData(ArticleRepository repository, UserRepository userRepository,
+                    CategoryRepository categoryRepository,
+                    FriendLinkRepository friendLinkRepository) {
         this.repository = repository;
         this.userRepository = userRepository;
+        this.categoryRepository = categoryRepository;
+        this.friendLinkRepository = friendLinkRepository;
     }
 
     @Override
     public void run(String... args) {
         seedUsers();
+        seedCategories();
+        seedFriendLinks();
 
         if (repository.count() > 0) {
             return; // 已有数据，跳过
@@ -76,7 +92,8 @@ public class SeedData implements CommandLineRunner {
                 - [ ] 搜索
                 """,
                 "nuxt,spring-boot,架构",
-                14);
+                14,
+                "tech");
 
         saveWithAuthor(aliceId,
                 "java-25-what-is-new",
@@ -114,7 +131,8 @@ public class SeedData implements CommandLineRunner {
                 好在 Spring Boot 3.5.x 已经完全支持了。
                 """,
                 "java,jdk,新特性",
-                10);
+                10,
+                "tech");
 
         saveWithAuthor(null,
                 "why-modular-monolith",
@@ -153,7 +171,8 @@ public class SeedData implements CommandLineRunner {
                 在那之前，拆只是增加了运维负担。
                 """,
                 "架构,spring-modulith,微服务",
-                8);
+                8,
+                "arch");
 
         saveWithAuthor(bobId,
                 "spring-boot-35-running-notes",
@@ -189,9 +208,59 @@ public class SeedData implements CommandLineRunner {
                 `release = 25`。用 Spring Boot 的 parent 就自动带上了。
                 """,
                 "spring-boot,升级,java",
-                6);
+                6,
+                "tech");
 
         System.out.println("[SeedData] 已插入 4 篇示例文章");
+    }
+
+    /**
+     * 种子分类。已存在则跳过（拿 slug 查），不存在则建。
+     *
+     * <p>分类是站点结构，不像文章那样「重启就没了」——
+     * 但 H2 是内存库，所以每次启动都得重建。
+     */
+    private void seedCategories() {
+        seedCat("tech", "技术", "编程语言、框架与工程实践", 1);
+        seedCat("arch", "架构", "系统设计与技术选型", 2);
+        seedCat("life", "生活随笔", "非技术的碎碎念", 3);
+        seedCat("java", "Java 生态", "JDK、Spring 与 JVM 相关", 4);
+        System.out.println("[SeedData] 已插入 4 个分类");
+    }
+
+    private void seedCat(String slug, String name, String desc, int sort) {
+        Long id = categoryRepository.findBySlug(slug)
+                .map(Category::getId)
+                .orElseGet(() -> categoryRepository
+                        .save(new Category(slug, name, desc, sort))
+                        .getId());
+        catIds.put(slug, id);
+    }
+
+    /**
+     * 种子友链。
+     *
+     * <p>分两组：技术圈（ACTIVE，前台展示）和待审核（PENDING，
+     * 测后台审核流程）。已存在则跳过。
+     */
+    private void seedFriendLinks() {
+        if (friendLinkRepository.count() > 0) {
+            return;
+        }
+        seedLink("阮一峰的网络日志", "https://www.ruanyifeng.com/",
+                "科技爱好者周刊", "技术圈", 1, FriendLink.Status.ACTIVE);
+        seedLink("美团技术团队", "https://tech.meituan.com/",
+                "美团技术团队博客", "技术圈", 2, FriendLink.Status.ACTIVE);
+        seedLink("阿里云开发者社区", "https://developer.aliyun.com/",
+                "开发者社区", "技术圈", 3, FriendLink.Status.ACTIVE);
+        seedLink("某个还没上线的博客", "https://example.com/",
+                "朋友的博客，申请友链中", "朋友们", 4, FriendLink.Status.PENDING);
+        System.out.println("[SeedData] 已插入 4 个友链");
+    }
+
+    private void seedLink(String name, String url, String desc,
+                          String group, int sort, FriendLink.Status status) {
+        friendLinkRepository.save(new FriendLink(name, url, desc, group, sort, status));
     }
 
     /** 种子用户 id，示例文章的作者用 */
@@ -232,13 +301,20 @@ public class SeedData implements CommandLineRunner {
     /** 无作者的示例文章（authorId 为 null，测「无主文章」路径） */
     private void save(String slug, String title, String summary,
                       String content, String tags, int daysAgo) {
-        saveWithAuthor(null, slug, title, summary, content, tags, daysAgo);
+        saveWithAuthor(null, slug, title, summary, content, tags, daysAgo, null);
     }
 
     /** 指定作者的示例文章 */
     private void saveWithAuthor(Long authorId, String slug, String title,
                                 String summary, String content, String tags,
                                 int daysAgo) {
+        saveWithAuthor(authorId, slug, title, summary, content, tags, daysAgo, null);
+    }
+
+    /** 指定作者和分类的示例文章 */
+    private void saveWithAuthor(Long authorId, String slug, String title,
+                                String summary, String content, String tags,
+                                int daysAgo, String categorySlug) {
         Article a = new Article();
         a.setAuthorId(authorId);
         a.setSlug(slug);
@@ -246,6 +322,7 @@ public class SeedData implements CommandLineRunner {
         a.setSummary(summary);
         a.setContent(content);
         a.setTags(tags);
+        a.setCategoryId(categorySlug == null ? null : catIds.get(categorySlug));
         a.setStatus(Article.Status.PUBLISHED);
         a.setViewCount(0L);
         a.setCreatedAt(Instant.now().minus(daysAgo, ChronoUnit.DAYS));

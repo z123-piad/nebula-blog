@@ -48,6 +48,7 @@ import java.util.List;
  *   <tr><td>POST/PUT/DELETE /api/articles/**</td><td>登录（方法级注解）</td></tr>
  *   <tr><td>POST /api/auth/login, register</td><td>公开</td></tr>
  *   <tr><td>GET /api/auth/me</td><td>登录（方法级注解）</td></tr>
+ *   <tr><td>GET /feed.xml, /sitemap.xml</td><td>公开（RSS 阅读器 / 爬虫）</td></tr>
  *   <tr><td>/api/admin/**</td><td>管理员（方法级注解）</td></tr>
  * </table>
  *
@@ -85,11 +86,18 @@ public class SecurityConfig {
                 // 公开接口
                 .requestMatchers(HttpMethod.GET, "/api/articles/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/tags").permitAll()
+                // 分类列表 / 单个分类：首页侧栏、分类页都是公开内容
+                .requestMatchers(HttpMethod.GET, "/api/categories/**").permitAll()
+                // 友链列表：公开内容
+                .requestMatchers(HttpMethod.GET, "/api/friend-links").permitAll()
                 .requestMatchers("/api/auth/login", "/api/auth/register").permitAll()
                 // 飞书 OAuth 登录（公开，登录本来就不需要先登录）
                 .requestMatchers("/api/auth/feishu/**").permitAll()
                 // 健康检查
                 .requestMatchers("/actuator/**", "/h2-console/**").permitAll()
+                // RSS / sitemap：给阅读器和爬虫看的，本来就不该要登录。
+                // 放在「其余全部需要登录」之前，否则订阅源直接 401。
+                .requestMatchers("/feed.xml", "/sitemap.xml").permitAll()
                 // 其余全部需要登录
                 // （细粒度由 @RequireAuth / @RequireAdmin 注解控制）
                 .anyRequest().authenticated()

@@ -1,7 +1,9 @@
 <template>
   <div class="page">
-    <h1>写文章</h1>
-    <p class="lead">支持 Markdown 语法</p>
+    <h1>{{ isEditing ? '编辑文章' : '写文章' }}</h1>
+    <p class="lead">
+      {{ isEditing ? `正在修改：/${editingSlug}` : '支持 Markdown 语法' }}
+    </p>
 
     <form class="editor" @submit.prevent="onSubmit">
       <!-- 标题 -->
@@ -26,10 +28,15 @@
           class="input"
           placeholder="留空则自动生成"
           maxlength="200"
+          :disabled="isEditing"
         />
         <span class="hint">
-          用于地址栏，只能包含小写字母、数字和连字符。
-          <button type="button" class="link" @click="generateSlug">
+          {{
+            isEditing
+              ? '编辑时不能改 slug —— 改了文章地址就变了，外链会失效'
+              : '用于地址栏，只能包含小写字母、数字和连字符。'
+          }}
+          <button v-if="!isEditing" type="button" class="link" @click="generateSlug">
             自动生成
           </button>
         </span>
@@ -100,12 +107,26 @@
 
       <div class="actions">
         <button type="submit" class="btn btn-primary" :disabled="submitting">
-          {{ submitting ? '提交中…' : '提交' }}
+          {{
+            submitting
+              ? '提交中…'
+              : isEditing
+                ? '保存修改'
+                : '提交'
+          }}
         </button>
-        <button type="button" class="btn" :disabled="submitting" @click="saveDraft">
+        <button
+          v-if="!isEditing"
+          type="button"
+          class="btn"
+          :disabled="submitting"
+          @click="saveDraft"
+        >
           仅存草稿
         </button>
-        <NuxtLink to="/" class="btn btn-ghost">取消</NuxtLink>
+        <NuxtLink :to="isEditing ? `/admin/articles` : '/'" class="btn btn-ghost">
+          {{ isEditing ? '返回管理' : '取消' }}
+        </NuxtLink>
         <span v-if="draftSavedAt" class="muted small draft-hint">
           草稿已本地保存 {{ draftSavedAt }}
         </span>
@@ -125,7 +146,23 @@ useHead({ title: '写文章' })
 definePageMeta({ middleware: 'auth' })
 
 const router = useRouter()
-const config = useRuntimeConfig()
+const route = useRoute()
+
+/**
+ * 编辑模式：URL 带 ?slug=xxx 时进入。
+ *
+ * <p>为什么用 query 参数而不是 /write/[slug] 子路由：
+ * 写文章和编辑文章是同一个表单、同一套逻辑，
+ * 拆成两个页面意味着以后改表单要改两处。
+ * 用一个布尔量切换就够了。
+ */
+const editingSlug = computed(() =>
+  typeof route.query.slug === 'string' ? route.query.slug : ''
+)
+const isEditing = computed(() => !!editingSlug.value)
+/** 正在编辑的文章的原始 slug —— 提交时用它定位，不用 form.slug */
+const originalSlug = ref('')
+const loadingArticle = ref(false)
 
 const form = reactive({
   title: '',
@@ -147,6 +184,9 @@ let draftTimer: ReturnType<typeof setInterval> | null = null
 
 function saveDraftLocal() {
   if (!import.meta.client) return
+  // 编辑模式不自动存本地草稿：表单内容来自服务器，
+  // 存了反而可能在下次新建时被误恢复
+  if (isEditing.value) return
   const hasContent = form.title || form.content
   if (!hasContent) return
   localStorage.setItem(DRAFT_KEY, JSON.stringify(form))
@@ -170,10 +210,49 @@ function restoreDraft() {
   }
 }
 
-onMounted(() => {
-  restoreDraft()
+onMounted(async () => {
+  // 编辑模式：先拉文章，填表单；新写模式：恢复本地草稿
+  if (isEditing.value) {
+    await loadForEdit()
+  } else {
+    restoreDraft()
+  }
   draftTimer = setInterval(saveDraftLocal, 3000)
 })
+
+/**
+ * 拉取要编辑的文章。
+ *
+ * <p>草稿也要能编辑 —— 走 admin 接口（它返回正文），
+ * 而不是前台的 /api/articles/{slug}（只返回已发布的）。
+ * 普通用户编辑自己的草稿时没有 admin 权限，会 403，
+ * 所以先试 admin，失败再回退前台接口（只适用于已发布文章）。
+ */
+async function loadForEdit() {
+  loadingArticle.value = true
+  errorMsg.value = ''
+  try {
+    let detail
+    try {
+      detail = await adminArticlesApi.detail(editingSlug.value)
+    } catch {
+      // 非管理员：退回前台接口（只能拿到已发布的）
+      detail = await articlesApi.detail(editingSlug.value)
+    }
+    originalSlug.value = detail.slug
+    form.title = detail.title
+    form.slug = detail.slug
+    form.summary = detail.summary ?? ''
+    form.tags = (detail.tags ?? []).join(',')
+    form.content = detail.content ?? ''
+    form.status = detail.status
+    clearDraft()
+  } catch (e) {
+    errorMsg.value = e instanceof Error ? e.message : '加载文章失败'
+  } finally {
+    loadingArticle.value = false
+  }
+}
 
 onBeforeUnmount(() => {
   if (draftTimer) clearInterval(draftTimer)
@@ -204,6 +283,11 @@ async function onSubmit() {
   errorMsg.value = ''
   successMsg.value = ''
 
+  if (loadingArticle.value) {
+    errorMsg.value = '文章还在加载，请稍候'
+    return
+  }
+
   // 前端校验，给用户即时反馈（后端还会再校验一次）
   if (!form.title.trim()) {
     errorMsg.value = '请填写标题'
@@ -217,8 +301,17 @@ async function onSubmit() {
   submitting.value = true
   try {
     const payload = buildPayload()
-    const created = await articlesApi.create(payload)
 
+    // 编辑模式：用原始 slug 定位，PUT 更新
+    if (isEditing.value) {
+      const updated = await articlesApi.update(originalSlug.value, payload)
+      successMsg.value = '已保存，正在跳转…'
+      originalSlug.value = updated.slug
+      await router.push(`/article/${updated.slug}`)
+      return
+    }
+
+    const created = await articlesApi.create(payload)
     clearDraft()
 
     // 发布成功后跳到详情页，草稿则回列表
