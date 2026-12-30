@@ -129,6 +129,12 @@ public class ArticleController {
     }
 
     @RequireAuth
+    @GetMapping("/me/articles/{slug}/history")
+    public List<Revision> history(@PathVariable String slug) {
+        return service.history(slug, currentUserId(), isAdmin());
+    }
+
+    @RequireAuth
     @PutMapping("/articles/{slug}")
     public ArticleResponse update(@PathVariable String slug,
                                   @Valid @RequestBody ArticleRequest req) {

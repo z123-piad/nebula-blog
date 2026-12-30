@@ -54,9 +54,11 @@ public class ArticleService {
      * 索引同步那条链路，读取链路是同步调用，没环。
      */
     private final HybridSearchService searchService;
+    private final RevisionRepository revisions;
 
     public ArticleService(ArticleRepository repository, CommentRepository commentRepository,
-                          ApplicationEventPublisher events, HybridSearchService searchService) {
+                          ApplicationEventPublisher events, HybridSearchService searchService, RevisionRepository revisions) {
+        this.revisions = revisions;
         this.repository = repository;
         this.commentRepository = commentRepository;
         this.events = events;
@@ -135,7 +137,8 @@ public class ArticleService {
         // 而且分类 id 由下拉框给出，正常路径不会出现脏值。
         a.setCategoryId(req.categoryId());
         a.setStatus(req.status() == null ? Article.Status.DRAFT : req.status());
-        Article saved = repository.save(a);
+        a.configure(req);
+        Article saved = repository.saveAndFlush(a);
         publishChanged(saved);
         return ArticleResponse.detailOf(saved);
     }
@@ -158,6 +161,7 @@ public class ArticleService {
     @Transactional
     public ArticleResponse update(String slug, ArticleRequest req, Long operatorId, boolean admin) {
         Article a = requireEditable(slug, operatorId, admin);
+        revisions.save(new Revision(a));
         // 如果改了 slug，要校验新的 slug 没被占用
         String newSlug = ArticleRequest.normalizeSlug(req.slug());
         if (newSlug != null && !newSlug.isBlank() && !newSlug.equals(a.getSlug())) {
@@ -175,7 +179,8 @@ public class ArticleService {
         if (req.status() != null) {
             a.setStatus(req.status());
         }
-        Article saved = repository.save(a);
+        a.configure(req);
+        Article saved = repository.saveAndFlush(a);
         publishChanged(saved);
         return ArticleResponse.detailOf(saved);
     }
@@ -236,6 +241,7 @@ public class ArticleService {
                 .orElseThrow(() -> new ArticleNotFoundException(slug));
 
         commentRepository.deleteByArticleId(a.getId());
+        revisions.deleteByArticleId(a.getId());
         repository.delete(a);
         events.publishEvent(new HybridSearchService.ArticleChangedEvent(a, true));
     }
@@ -246,6 +252,22 @@ public class ArticleService {
      * <p>{@code AFTER_COMMIT} 的监听器会在事务真正提交后才执行，
      * 所以这里不用等 —— 发出去就行，回滚时监听器不会跑。
      */
+    @Transactional(readOnly = true)
+    public List<Revision> history(String slug, Long operatorId, boolean admin) {
+        return revisions.findTop30ByArticleIdOrderByIdDesc(requireEditable(slug, operatorId, admin).getId());
+    }
+
+    @org.springframework.scheduling.annotation.Scheduled(fixedDelay = 30000)
+    @Transactional
+    public void publishDue() {
+        for (Article a : repository.findByScheduledAtLessThanEqualAndDeletedAtIsNull(java.time.Instant.now())) {
+            a.schedule(null);
+            a.setStatus(Article.Status.PUBLISHED);
+            a.setPublishedAt(java.time.Instant.now());
+            publishChanged(a);
+        }
+    }
+
     private void publishChanged(Article a) {
         events.publishEvent(new HybridSearchService.ArticleChangedEvent(a, false));
     }

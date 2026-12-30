@@ -24,7 +24,7 @@ public record CommentResponse(
         Long authorId,
         String authorName,
         String content,
-        Instant createdAt,
+        Instant createdAt, Comment.Review review,
         List<CommentResponse> replies
 ) {
 
@@ -32,7 +32,7 @@ public record CommentResponse(
     public static CommentResponse of(Comment c, List<CommentResponse> replies) {
         return new CommentResponse(
                 c.getId(), c.getParentId(), c.getAuthorId(), c.getAuthorName(),
-                c.getContent(), c.getCreatedAt(),
+                c.getContent(), c.getCreatedAt(), c.getReview(),
                 replies == null ? List.of() : replies
         );
     }

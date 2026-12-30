@@ -25,6 +25,7 @@
         <article v-for="c in comments" :key="c.id" class="card cmt-card">
           <header class="cmt-head">
             <div class="cmt-who">
+              <ReviewActions :item="c" @changed="load" />
               <strong>{{ c.authorName }}</strong>
               <span class="muted small">{{ formatDate(c.createdAt) }}</span>
             </div>
@@ -52,6 +53,7 @@
           <ul v-if="c.replies.length" class="cmt-replies">
             <li v-for="r in c.replies" :key="r.id" class="cmt-reply">
               <div class="cmt-reply-head">
+                <ReviewActions :item="r" @changed="load" />
                 <strong>{{ r.authorName }}</strong>
                 <span class="muted small">{{ formatDate(r.createdAt) }}</span>
                 <button

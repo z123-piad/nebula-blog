@@ -10,6 +10,7 @@
 export interface CommentItem {
   id: number
   /** 父评论 id，主评论为 null */
+  review: 'PENDING' | 'APPROVED' | 'REJECTED'
   parentId: number | null
   authorId: number
   authorName: string

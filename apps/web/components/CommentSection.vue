@@ -47,6 +47,7 @@
     </div>
 
     <!-- 错误 -->
+    <p v-if="notice" role="status">{{notice}}</p>
     <p v-if="commentError" class="comment-error">{{ commentError }}</p>
 
     <!-- 列表 -->
@@ -122,7 +123,7 @@ const props = defineProps<{ slug: string }>()
 const route = useRoute()
 const { isLoggedIn, user } = useAuth()
 
-const { comments, loading, submitting, error: commentError, total, load, post, remove } =
+const { notice, comments, loading, submitting, error: commentError, total, load, post, remove } =
   useComments(() => props.slug)
 
 const draft = ref('')

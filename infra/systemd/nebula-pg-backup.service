@@ -1,0 +1,6 @@
+[Unit]
+Description=Nebula PostgreSQL backup
+[Service]
+Type=oneshot
+ExecStart=%h/.openclaw/workspace/projects/nebula-blog/infra/postgres/backup.sh
+UMask=0077

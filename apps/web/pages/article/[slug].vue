@@ -28,6 +28,7 @@
           </div>
 
           <h1>{{ article.title }}</h1>
+          <img v-if="article.cover" :src="article.cover" alt="" style="width:100%;max-height:420px;object-fit:cover;border-radius:14px">
 
           <p v-if="article.summary" class="detail-summary">
             {{ article.summary }}

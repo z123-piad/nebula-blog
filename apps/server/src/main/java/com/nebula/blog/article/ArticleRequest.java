@@ -42,7 +42,10 @@ public record ArticleRequest(
 
         Long categoryId,
 
-        Article.Status status
+        Article.Status status,
+        @jakarta.validation.constraints.Pattern(regexp="/site-media/[0-9a-f-]{36}[.](png|jpg|webp)") String cover,
+        Boolean pinned,
+        java.time.Instant scheduledAt
 ) {
     /**
      * 规范化 slug：转小写，空格转连字符，去掉非法字符。

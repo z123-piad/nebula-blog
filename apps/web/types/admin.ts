@@ -54,6 +54,7 @@ export interface TagCount {
 /** 管理后台的评论（对应后端 AdminCommentResponse） */
 export interface AdminComment {
   id: number
+  review: 'PENDING' | 'APPROVED' | 'REJECTED'
   parentId: number | null
   authorId: number
   authorName: string
@@ -68,6 +69,7 @@ export interface AdminComment {
 
 /** 管理后台的回复条目 */
 export interface AdminReply {
+  review: 'PENDING' | 'APPROVED' | 'REJECTED'
   id: number
   authorId: number
   authorName: string

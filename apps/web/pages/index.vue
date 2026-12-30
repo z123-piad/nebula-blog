@@ -106,6 +106,7 @@
           <div class="post-list">
             <article v-for="a in articles" :key="a.slug" class="post-item">
               <div class="post-item-body">
+                <img v-if="a.cover" :src="a.cover" loading="lazy" alt="" style="width:100%;max-height:245px;object-fit:cover;border-radius:12px;margin-bottom:12px">
                 <div v-if="a.tags.length" class="post-item-tags">
                   <span
                     v-for="(t, i) in a.tags"
@@ -118,7 +119,7 @@
                 </div>
 
                 <h3>
-                  <NuxtLink :to="`/article/${a.slug}`">{{ a.title }}</NuxtLink>
+                  <span v-if="a.pinned" class="tag tag-orange">置顶</span> <NuxtLink :to="`/article/${a.slug}`">{{ a.title }}</NuxtLink>
                 </h3>
 
                 <!--

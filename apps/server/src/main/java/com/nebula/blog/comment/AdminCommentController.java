@@ -61,6 +61,15 @@ public class AdminCommentController {
      * @param articleId 按文章筛选，不传则全站
      */
     @RequireAdmin
+    @PutMapping("/{id}/review")
+    @org.springframework.web.bind.annotation.ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
+    @org.springframework.transaction.annotation.Transactional
+    public void review(@PathVariable Long id, @RequestParam Comment.Review status) {
+        Comment c = commentRepository.findById(id).orElseThrow(() -> new CommentNotFoundException(id));
+        c.setReview(status);
+    }
+
+    @RequireAdmin
     @GetMapping
     public Page<AdminCommentResponse> list(
             @RequestParam(defaultValue = "0") int page,
@@ -89,7 +98,7 @@ public class AdminCommentController {
                 repliesByRoot.computeIfAbsent(c.getParentId(), k -> new ArrayList<>())
                         .add(new AdminCommentResponse.ReplyItem(
                                 c.getId(), c.getAuthorId(), c.getAuthorName(),
-                                c.getContent(), c.getCreatedAt()));
+                                c.getContent(), c.getCreatedAt(), c.getReview()));
             }
         }
 

@@ -1,0 +1,18 @@
+[Unit]
+Description=Nebula Blog persistent API
+After=network.target
+
+[Service]
+WorkingDirectory=%h/.openclaw/workspace/projects/nebula-blog/apps/server
+EnvironmentFile=%h/.config/nebula-blog/api.env
+Environment=SPRING_PROFILES_ACTIVE=persistent
+Environment=NEBULA_DB_PATH=%h/.local/share/nebula-blog/db/site
+Environment=NEBULA_BACKUP_DIR=%h/.local/share/nebula-blog/snapshots
+UMask=0077
+ExecStart=/usr/bin/mvn -o -q spring-boot:run
+TimeoutStopSec=45
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

@@ -40,7 +40,7 @@ public record ArticleResponse(
         Instant createdAt,
         Instant updatedAt,
         Instant publishedAt,
-        Instant deletedAt
+        Instant deletedAt, String cover, boolean pinned, Instant scheduledAt
 ) {
 
     /**
@@ -63,7 +63,7 @@ public record ArticleResponse(
                 content, splitTags(a.getTags()), a.getCategoryId(),
                 a.getStatus(), a.getAuthorId(),
                 a.getViewCount(), a.getCreatedAt(), a.getUpdatedAt(), a.getPublishedAt(),
-                a.getDeletedAt()
+                a.getDeletedAt(), a.getCover(), a.isPinned(), a.getScheduledAt()
         );
     }
 

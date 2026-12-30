@@ -31,7 +31,7 @@ public record AdminCommentResponse(
         Long authorId,
         String authorName,
         String content,
-        Instant createdAt,
+        Instant createdAt, Comment.Review review,
         String articleSlug,
         String articleTitle,
         List<ReplyItem> replies
@@ -49,7 +49,7 @@ public record AdminCommentResponse(
                                             List<ReplyItem> replies) {
         return new AdminCommentResponse(
                 c.getId(), c.getParentId(), c.getAuthorId(), c.getAuthorName(),
-                c.getContent(), c.getCreatedAt(),
+                c.getContent(), c.getCreatedAt(), c.getReview(),
                 article == null ? null : article.slug(),
                 article == null ? null : article.title(),
                 replies == null ? List.of() : replies
@@ -62,6 +62,6 @@ public record AdminCommentResponse(
 
     /** 回复条目 */
     public record ReplyItem(Long id, Long authorId, String authorName,
-                            String content, Instant createdAt) {
+                            String content, Instant createdAt, Comment.Review review) {
     }
 }

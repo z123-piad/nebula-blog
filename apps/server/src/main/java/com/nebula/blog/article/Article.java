@@ -116,6 +116,28 @@ public class Article {
     @Column
     private Instant deletedAt;
 
+    @Column(length = 180)
+    private String cover;
+    @org.hibernate.annotations.ColumnDefault("false")
+    @Column(nullable = false)
+    private boolean pinned;
+    private Instant scheduledAt;
+
+    public String getCover() { return cover; }
+    public boolean isPinned() { return pinned; }
+    public Instant getScheduledAt() { return scheduledAt; }
+    public void schedule(Instant at) { scheduledAt = at; }
+    public void configure(ArticleRequest req) {
+        cover = req.cover();
+        pinned = Boolean.TRUE.equals(req.pinned());
+        scheduledAt = req.scheduledAt();
+        if (scheduledAt != null) {
+            if (!scheduledAt.isAfter(Instant.now())) throw new IllegalArgumentException("定时发布时间必须晚于当前时间");
+            status = Status.DRAFT;
+            publishedAt = null;
+        }
+    }
+
     @PrePersist
     void onCreate() {
         Instant now = Instant.now();

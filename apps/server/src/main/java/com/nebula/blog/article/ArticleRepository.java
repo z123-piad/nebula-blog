@@ -32,6 +32,9 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
     /** slug 是否已存在（包含回收站，在永久删除前保留原地址） */
     boolean existsBySlug(String slug);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    java.util.List<Article> findByScheduledAtLessThanEqualAndDeletedAtIsNull(java.time.Instant now);
+
     Page<Article> findByDeletedAtIsNull(Pageable pageable);
     long countByDeletedAtIsNull();
     java.util.List<Article> findByStatusAndDeletedAtIsNull(Article.Status status);
@@ -53,12 +56,12 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
             SELECT a FROM Article a
             WHERE a.status = com.nebula.blog.article.Article.Status.PUBLISHED
               AND a.deletedAt IS NULL
-              AND (:keyword IS NULL
-                   OR LOWER(a.title) LIKE LOWER(CONCAT('%', :keyword, '%'))
-                   OR LOWER(a.summary) LIKE LOWER(CONCAT('%', :keyword, '%')))
-              AND (:tag IS NULL OR LOWER(a.tags) LIKE LOWER(CONCAT('%', :tag, '%')))
-              AND (:categoryId IS NULL OR a.categoryId = :categoryId)
-            ORDER BY a.publishedAt DESC
+              AND (CAST(:keyword AS string) IS NULL
+                   OR LOWER(a.title) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%'))
+                   OR LOWER(a.summary) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')))
+              AND (CAST(:tag AS string) IS NULL OR LOWER(a.tags) LIKE LOWER(CONCAT('%', CAST(:tag AS string), '%')))
+              AND (CAST(:categoryId AS long) IS NULL OR a.categoryId = :categoryId)
+            ORDER BY a.pinned DESC, a.publishedAt DESC, a.id DESC
             """)
     Page<Article> searchPublished(@Param("keyword") String keyword,
                                   @Param("tag") String tag,

@@ -20,6 +20,9 @@ export interface ArticleSummary {
   authorId: number | null
   /** 所属分类 id，未分类为 null */
   categoryId: number | null
+  cover?: string | null
+  pinned?: boolean
+  scheduledAt?: string | null
   viewCount: number
   createdAt: string
   updatedAt: string

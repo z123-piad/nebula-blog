@@ -28,6 +28,7 @@ export function useComments(slug: Ref<string> | (() => string) | string) {
   )
   const comments = useState<CommentItem[]>(`comments-${slugValue.value}`, () => [])
   const loading = useState<boolean>('comments-loading', () => false)
+  const notice=ref('')
   const submitting = useState<boolean>('comments-submitting', () => false)
   const error = useState<string | null>('comments-error', () => null)
 
@@ -70,11 +71,13 @@ export function useComments(slug: Ref<string> | (() => string) | string) {
     submitting.value = true
     error.value = null
     try {
-      await request<CommentItem>(
+      notice.value=''
+      const created=await request<CommentItem>(
         `/api/articles/${encodeURIComponent(slugValue.value)}/comments`,
         { method: 'POST', body: JSON.stringify(payload) }
       )
       await load()
+      notice.value=created.review==='PENDING'?'评论已提交，审核通过后公开。':''
       return true
     } catch (e) {
       error.value = e instanceof Error ? e.message : String(e)
@@ -105,7 +108,7 @@ export function useComments(slug: Ref<string> | (() => string) | string) {
   }
 
   return {
-    comments,
+    notice, comments,
     loading,
     submitting,
     error,

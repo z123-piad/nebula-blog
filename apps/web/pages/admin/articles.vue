@@ -57,7 +57,7 @@
             <tr v-for="a in articles" :key="a.id">
               <td><input v-model="selected" type="checkbox" :value="a.id" :aria-label="`选择${a.title}`" :disabled="loading || deleting"></td>
               <td>
-                <div class="art-title">{{ a.title }}</div>
+                <div class="art-title">{{a.pinned?'📌 ':''}}{{ a.title }}</div>
                 <div class="muted small mono">/{{ a.slug }}</div>
               </td>
               <td><span class="tag tag-purple">{{categories.find(c=>c.id===a.categoryId)?.name || '未分类'}}</span></td>
@@ -73,7 +73,7 @@
                 </div>
               </td>
               <td class="muted">{{ a.viewCount }}</td>
-              <td class="muted small">{{ a.publishedAt ? formatDate(a.publishedAt) : '—' }}</td>
+              <td class="muted small">{{ a.scheduledAt ? '定时 '+formatDate(a.scheduledAt) : a.publishedAt ? formatDate(a.publishedAt) : '—' }}</td>
               <td>
                 <div class="row-actions">
                   <!-- 草稿只有作者本人（或管理员）能预览：后端会挡 -->

@@ -82,11 +82,12 @@ public class CommentService {
         // 按 parentId 分组 —— O(n) 一次遍历，不是每条主评论查一次
         Map<Long, List<CommentResponse>> grouped = new LinkedHashMap<>();
         for (Comment r : replies) {
+            if (r.getReview() != Comment.Review.APPROVED) continue;
             grouped.computeIfAbsent(r.getParentId(), k -> new ArrayList<>())
                     .add(CommentResponse.of(r));
         }
 
-        return roots.stream()
+        return roots.stream().filter(c -> c.getReview() == Comment.Review.APPROVED)
                 .map(root -> CommentResponse.of(root, grouped.getOrDefault(root.getId(), List.of())))
                 .toList();
     }
@@ -141,6 +142,7 @@ public class CommentService {
 
         Comment comment = new Comment(article.getId(), parentId, authorId,
                 displayName, req.content().trim());
+        if (author.getRole() != User.Role.ADMIN) comment.setReview(Comment.Review.PENDING);
         return CommentResponse.of(commentRepository.save(comment));
     }
 

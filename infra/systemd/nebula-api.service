@@ -5,9 +5,8 @@ After=network.target
 [Service]
 WorkingDirectory=%h/.openclaw/workspace/projects/nebula-blog/apps/server
 EnvironmentFile=%h/.config/nebula-blog/api.env
-Environment=SPRING_PROFILES_ACTIVE=persistent
-Environment=NEBULA_DB_PATH=%h/.local/share/nebula-blog/db/site
-Environment=NEBULA_BACKUP_DIR=%h/.local/share/nebula-blog/snapshots
+EnvironmentFile=%h/.config/nebula-blog/postgres.env
+Environment=SPRING_PROFILES_ACTIVE=postgres
 UMask=0077
 ExecStart=/usr/bin/mvn -o -q spring-boot:run
 TimeoutStopSec=45

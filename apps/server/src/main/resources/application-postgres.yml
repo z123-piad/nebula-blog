@@ -1,0 +1,11 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:15432/${NEBULA_PG_DATABASE:nebula}
+    username: nebula_app
+    password: ${NEBULA_PG_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: ${NEBULA_SCHEMA_MODE:validate}
+nebula:
+  seed: false

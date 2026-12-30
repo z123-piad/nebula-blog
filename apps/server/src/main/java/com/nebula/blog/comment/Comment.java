@@ -111,6 +111,14 @@ public class Comment {
 
     // ---- getters & setters ----
 
+    public enum Review { PENDING, APPROVED, REJECTED }
+    @Enumerated(EnumType.STRING)
+    @org.hibernate.annotations.ColumnDefault("'APPROVED'")
+    @Column(nullable=false, length=20)
+    private Review review = Review.APPROVED;
+    public Review getReview() { return review; }
+    public void setReview(Review value) { review = value; }
+
     public Long getId() { return id; }
     public Long getArticleId() { return articleId; }
     public void setArticleId(Long articleId) { this.articleId = articleId; }
