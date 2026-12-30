@@ -76,7 +76,7 @@ public class DashboardService {
     public DashboardResponse build() {
         long userCount = userRepository.count();
         long articleCount = articleRepository.count();
-        long publishedCount = articleRepository.countByStatus(Article.Status.PUBLISHED);
+        long publishedCount = articleRepository.countByStatusAndDeletedAtIsNull(Article.Status.PUBLISHED);
         long draftCount = articleCount - publishedCount;
         long commentCount = commentRepository.count();
         long viewCount = articleRepository.sumViewCount() == null ? 0L : articleRepository.sumViewCount();

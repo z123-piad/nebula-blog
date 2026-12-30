@@ -119,7 +119,7 @@ public class ArticleService {
         if (slug == null || slug.isBlank()) {
             throw new IllegalArgumentException("slug 规范化后为空");
         }
-        if (repository.existsBySlug(slug)) {
+        if (repository.existsBySlugAndDeletedAtIsNull(slug)) {
             throw new SlugConflictException(slug);
         }
 
@@ -151,7 +151,7 @@ public class ArticleService {
         // 如果改了 slug，要校验新的 slug 没被占用
         String newSlug = ArticleRequest.normalizeSlug(req.slug());
         if (newSlug != null && !newSlug.isBlank() && !newSlug.equals(a.getSlug())) {
-            if (repository.existsBySlug(newSlug)) {
+            if (repository.existsBySlugAndDeletedAtIsNull(newSlug)) {
                 throw new SlugConflictException(newSlug);
             }
             a.setSlug(newSlug);
@@ -171,13 +171,11 @@ public class ArticleService {
     }
 
     /**
-     * 删除文章。
+     * 软删除文章（进回收站）。
      *
-     * <p>只有作者本人或管理员能删。
-     *
-     * <p>为什么要这个判断：{@code @RequireAuth} 只保证「登录了」，
-     * 不保证「是这篇的作者」。没有这一步，任何登录用户
-     * 都能删掉别人的 —— 拿到 slug 就行，slug 还是公开可见的。
+     * <p>只标 {@code deletedAt}，不清评论 —— 回收站里恢复时评论要还在。
+     * 前台/搜索/分类计数一律过滤 {@code deletedAt IS NULL}，
+     * 所以进了回收站的文章对外不可见。
      *
      * <p>{@code authorId == null} 是 M2 之前创建的历史文章，
      * 没有作者，只有管理员能删。
@@ -194,13 +192,49 @@ public class ArticleService {
             throw new ForbiddenException("只能删除自己的文章");
         }
 
-        // 清掉这篇文章的所有评论（主评论 + 回复）。
-        // 不清的话评论会变成孤儿 —— articleId 指向不存在的文章，
-        // 前端按 slug 查评论时永远查不到，但数据还在库里。
-        commentRepository.deleteByArticleId(a.getId());
-
-        repository.delete(a);
+        a.setDeletedAt(java.time.Instant.now());
+        repository.save(a);
         // 删除也发事件，让搜索模块把索引清掉
+        events.publishEvent(new HybridSearchService.ArticleChangedEvent(a, true));
+    }
+
+    /**
+     * 从回收站恢复文章。
+     *
+     * <p>恢复前要检查 slug 没被新文章占用 ——
+     * 软删除后 slug 可以被复用（{@code existsBySlugAndDeletedAtIsNull}），
+     * 恢复时如果撞了新文章的 slug 会违反唯一约束。
+     *
+     * @throws ArticleNotFoundException 不在回收站
+     * @throws SlugConflictException slug 已被占用
+     */
+    @Transactional
+    public void restore(String slug) {
+        Article a = repository.findDeletedBySlug(slug)
+                .orElseThrow(() -> new ArticleNotFoundException(slug));
+
+        if (repository.existsBySlugAndDeletedAtIsNull(slug)) {
+            throw new SlugConflictException(slug);
+        }
+
+        a.setDeletedAt(null);
+        repository.save(a);
+        // 恢复也发事件，重新进搜索索引
+        events.publishEvent(new HybridSearchService.ArticleChangedEvent(a, false));
+    }
+
+    /**
+     * 从回收站永久删除（真删）。
+     *
+     * <p>连带删评论和搜索索引 —— 不可恢复，调用方必须二次确认。
+     */
+    @Transactional
+    public void purge(String slug) {
+        Article a = repository.findDeletedBySlug(slug)
+                .orElseThrow(() -> new ArticleNotFoundException(slug));
+
+        commentRepository.deleteByArticleId(a.getId());
+        repository.delete(a);
         events.publishEvent(new HybridSearchService.ArticleChangedEvent(a, true));
     }
 

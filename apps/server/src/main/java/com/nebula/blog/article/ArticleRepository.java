@@ -19,14 +19,18 @@ import java.util.Optional;
 @Repository
 public interface ArticleRepository extends JpaRepository<Article, Long> {
 
-    /** 按 slug 查找单篇文章（前台详情页用） */
-    Optional<Article> findBySlugAndStatus(String slug, Article.Status status);
+    /** 按 slug 查找单篇文章（前台详情页用，排除回收站） */
+    @Query("SELECT a FROM Article a WHERE a.slug = :slug "
+            + "AND a.status = :status AND a.deletedAt IS NULL")
+    Optional<Article> findBySlugAndStatus(@Param("slug") String slug,
+                                          @Param("status") Article.Status status);
 
-    /** 按 slug 查找（后台编辑用，草稿也能查到） */
-    Optional<Article> findBySlug(String slug);
+    /** 按 slug 查找（后台编辑用，草稿也能查到；排除回收站） */
+    @Query("SELECT a FROM Article a WHERE a.slug = :slug AND a.deletedAt IS NULL")
+    Optional<Article> findBySlug(@Param("slug") String slug);
 
-    /** slug 是否已存在（创建前校验） */
-    boolean existsBySlug(String slug);
+    /** slug 是否已存在（创建前校验；排除回收站，回收站里的 slug 可复用） */
+    boolean existsBySlugAndDeletedAtIsNull(String slug);
 
     /**
      * 分页查询已发布的文章。
@@ -44,6 +48,7 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
     @Query("""
             SELECT a FROM Article a
             WHERE a.status = com.nebula.blog.article.Article.Status.PUBLISHED
+              AND a.deletedAt IS NULL
               AND (:keyword IS NULL
                    OR LOWER(a.title) LIKE LOWER(CONCAT('%', :keyword, '%'))
                    OR LOWER(a.summary) LIKE LOWER(CONCAT('%', :keyword, '%')))
@@ -61,8 +66,13 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
      *
      * <p>用 First...By 而不是 JPQL，因为这是简单查询，方法名可读。
      */
+    /** 上一篇（排除回收站） */
+    @Query("SELECT a FROM Article a WHERE a.status = :status "
+            + "AND a.publishedAt < :publishedAt AND a.deletedAt IS NULL "
+            + "ORDER BY a.publishedAt DESC")
     Optional<Article> findFirstByStatusAndPublishedAtBeforeOrderByPublishedAtDesc(
-            Article.Status status, java.time.Instant publishedAt);
+            @Param("status") Article.Status status,
+            @Param("publishedAt") java.time.Instant publishedAt);
 
     /**
      * 该用户是否写过文章（删用户前校验用）。
@@ -70,21 +80,23 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
      * <p>查全部状态而不只是已发布 —— 草稿也算「写了文章」，
      * 删了用户草稿就没了。
      */
-    boolean existsByAuthorId(Long authorId);
+    /** 该用户是否写过文章（删用户前校验用；排除回收站） */
+    boolean existsByAuthorIdAndDeletedAtIsNull(Long authorId);
 
     /**
-     * 是否存在「没有作者」的文章。
+     * 是否存在「没有作者」的文章（排除回收站）。
      *
      * <p>M2 之前创建的文章 authorId 是 null，它们不属于任何人。
      * 删用户时不能把它们算到某个用户头上，
      * 所以要单独区分「这个用户的」和「无主的」。
      */
-    boolean existsByAuthorIdIsNull();
+    boolean existsByAuthorIdIsNullAndDeletedAtIsNull();
 
     /**
      * 某个用户的文章数，用于删除前的提示。
      */
-    long countByAuthorId(Long authorId);
+    /** 某个用户的文章数（删除前提示；排除回收站） */
+    long countByAuthorIdAndDeletedAtIsNull(Long authorId);
 
     /**
      * 某分类下的文章数，用于删除分类前的校验。
@@ -94,7 +106,12 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
      *
      * @param categoryId 分类 id
      */
-    long countByCategoryId(Long categoryId);
+    /**
+     * 某分类下的文章数（删除分类前的校验；排除回收站）。
+     *
+     * <p>查全部状态而不只是已发布 —— 草稿也算「挂在分类下」。
+     */
+    long countByCategoryIdAndDeletedAtIsNull(Long categoryId);
 
     /**
      * 按作者 id 分页查询（个人中心的「我的文章」用）。
@@ -105,16 +122,25 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
      * @param authorId 作者用户 id
      * @param pageable 分页参数
      */
-    Page<Article> findByAuthorId(Long authorId, Pageable pageable);
+    /** 按作者 id 分页查询（个人中心「我的文章」；排除回收站） */
+    @Query("SELECT a FROM Article a WHERE a.authorId = :authorId "
+            + "AND a.deletedAt IS NULL ORDER BY a.updatedAt DESC")
+    Page<Article> findByAuthorId(@Param("authorId") Long authorId, Pageable pageable);
 
     /**
      * 找时间更晚的最近一篇已发布文章（下一篇）。
      */
+    /** 下一篇（排除回收站） */
+    @Query("SELECT a FROM Article a WHERE a.status = :status "
+            + "AND a.publishedAt > :publishedAt AND a.deletedAt IS NULL "
+            + "ORDER BY a.publishedAt ASC")
     Optional<Article> findFirstByStatusAndPublishedAtAfterOrderByPublishedAtAsc(
-            Article.Status status, java.time.Instant publishedAt);
+            @Param("status") Article.Status status,
+            @Param("publishedAt") java.time.Instant publishedAt);
 
     /** 已发布文章数（数据看板用） */
-    long countByStatus(Article.Status status);
+    /** 已发布文章数（数据看板用；排除回收站） */
+    long countByStatusAndDeletedAtIsNull(Article.Status status);
 
     /**
      * 按状态分页查询（管理后台用，含草稿）。
@@ -125,7 +151,10 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
      * @param status   文章状态
      * @param pageable 分页参数
      */
-    Page<Article> findByStatus(Article.Status status, Pageable pageable);
+    /** 按状态分页查询（管理后台用，含草稿；排除回收站） */
+    @Query("SELECT a FROM Article a WHERE a.status = :status "
+            + "AND a.deletedAt IS NULL ORDER BY a.updatedAt DESC")
+    Page<Article> findByStatus(@Param("status") Article.Status status, Pageable pageable);
 
     /**
      * 全站阅读量总和。
@@ -135,7 +164,8 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
      *
      * @return 总阅读量，无数据时为 null（调用方转 0）
      */
-    @Query("SELECT COALESCE(SUM(a.viewCount), 0) FROM Article a")
+    @Query("SELECT COALESCE(SUM(a.viewCount), 0) FROM Article a "
+            + "WHERE a.deletedAt IS NULL")
     Long sumViewCount();
 
     /**
@@ -147,7 +177,22 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
      * @return 用户 id 列表，无主文章（authorId 为 null）会被 JPA 自动排除
      */
     @Query("SELECT DISTINCT a.authorId FROM Article a "
-            + "WHERE a.authorId IS NOT NULL AND a.createdAt >= :since")
+            + "WHERE a.authorId IS NOT NULL AND a.deletedAt IS NULL "
+            + "AND a.createdAt >= :since")
     java.util.List<Long> findDistinctAuthorIdAfter(
             @Param("since") java.time.Instant since);
+
+    // ---- 回收站（软删除） ----
+
+    /** 回收站列表：按删除时间倒序 */
+    @Query("SELECT a FROM Article a WHERE a.deletedAt IS NOT NULL "
+            + "ORDER BY a.deletedAt DESC")
+    Page<Article> findDeleted(Pageable pageable);
+
+    /** 回收站里是否还有这个 slug（恢复时校验唯一性） */
+    boolean existsBySlugAndDeletedAtIsNotNull(String slug);
+
+    /** 按 slug 查询回收站中的文章，供恢复和永久删除使用 */
+    @Query("SELECT a FROM Article a WHERE a.slug = :slug AND a.deletedAt IS NOT NULL")
+    java.util.Optional<Article> findDeletedBySlug(@Param("slug") String slug);
 }

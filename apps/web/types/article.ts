@@ -24,6 +24,8 @@ export interface ArticleSummary {
   createdAt: string
   updatedAt: string
   publishedAt: string | null
+  /** 软删除时间，正常文章为 null */
+  deletedAt?: string | null
 }
 
 /** 详情（含正文） */

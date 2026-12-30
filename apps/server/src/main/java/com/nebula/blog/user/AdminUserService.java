@@ -123,7 +123,7 @@ public class AdminUserService {
 
         // 只拦「这个用户自己的」文章。
         // authorId 为 null 的是 M2 之前的历史数据，无主，不拦。
-        long ownArticles = articleRepository.countByAuthorId(id);
+        long ownArticles = articleRepository.countByAuthorIdAndDeletedAtIsNull(id);
         if (ownArticles > 0) {
             throw new IllegalStateException(
                     "该用户还有 " + ownArticles + " 篇文章，不能直接删除。"

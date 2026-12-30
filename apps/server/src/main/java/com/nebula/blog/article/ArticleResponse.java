@@ -23,6 +23,7 @@ import java.util.List;
  * @param createdAt   创建时间
  * @param updatedAt   更新时间
  * @param publishedAt 发布时间
+ * @param deletedAt   软删除时间（回收站用；正常文章为 null）
  * @author nebula
  */
 public record ArticleResponse(
@@ -38,7 +39,8 @@ public record ArticleResponse(
         Long viewCount,
         Instant createdAt,
         Instant updatedAt,
-        Instant publishedAt
+        Instant publishedAt,
+        Instant deletedAt
 ) {
 
     /**
@@ -60,7 +62,8 @@ public record ArticleResponse(
                 a.getId(), a.getSlug(), a.getTitle(), a.getSummary(),
                 content, splitTags(a.getTags()), a.getCategoryId(),
                 a.getStatus(), a.getAuthorId(),
-                a.getViewCount(), a.getCreatedAt(), a.getUpdatedAt(), a.getPublishedAt()
+                a.getViewCount(), a.getCreatedAt(), a.getUpdatedAt(), a.getPublishedAt(),
+                a.getDeletedAt()
         );
     }
 

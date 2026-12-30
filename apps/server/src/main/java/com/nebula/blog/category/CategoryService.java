@@ -160,7 +160,7 @@ public class CategoryService {
         Category c = repository.findById(id)
                 .orElseThrow(() -> new CategoryNotFoundException(id));
 
-        long attached = articleRepository.countByCategoryId(id);
+        long attached = articleRepository.countByCategoryIdAndDeletedAtIsNull(id);
         if (attached > 0) {
             throw new IllegalStateException(
                     "分类下还有 " + attached + " 篇文章，请先移走或删除它们");

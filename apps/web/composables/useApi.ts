@@ -353,6 +353,25 @@ export const adminArticlesApi = {
  * 那里已经做了「作者本人或管理员才能删」的校验，
  * 不重复实现一遍。
  */
+export const adminTrashApi = {
+  /** 回收站文章，按删除时间倒序分页 */
+  list: (page = 0, size = 20) =>
+    request<Page<import('~/types/article').ArticleSummary>>(
+      `/api/admin/trash?page=${page}&size=${size}`
+    ),
+  /** 恢复文章 */
+  restore: (slug: string) =>
+    request<void>(`/api/admin/trash/${encodeURIComponent(slug)}/restore`, {
+      method: 'POST'
+    }),
+  /** 永久删除文章及其评论 */
+  purge: (slug: string) =>
+    request<void>(`/api/admin/trash/${encodeURIComponent(slug)}`, {
+      method: 'DELETE'
+    })
+}
+
+/** 管理后台 API —— 评论管理 */
 export const adminCommentsApi = {
   /** 全站评论流，按主评论分页 */
   list: (page = 0, size = 20, articleId?: number) => {

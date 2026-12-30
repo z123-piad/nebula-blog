@@ -106,6 +106,16 @@ public class Article {
     /** 发布时间，草稿为 null */
     private Instant publishedAt;
 
+    /**
+     * 软删除时间，非空表示在回收站。
+     *
+     * <p>为什么软删除：设计文档要求回收站保留 30 天可恢复，
+     * 硬删做不到。前台/搜索/分类计数一律过滤 {@code deletedAt IS NULL}，
+     * 只有管理端回收站页能看到。
+     */
+    @Column
+    private Instant deletedAt;
+
     @PrePersist
     void onCreate() {
         Instant now = Instant.now();
@@ -165,4 +175,10 @@ public class Article {
 
     public Instant getPublishedAt() { return publishedAt; }
     public void setPublishedAt(Instant publishedAt) { this.publishedAt = publishedAt; }
+
+    public Instant getDeletedAt() { return deletedAt; }
+    public void setDeletedAt(Instant deletedAt) { this.deletedAt = deletedAt; }
+
+    /** 是否在回收站（软删除） */
+    public boolean isDeleted() { return deletedAt != null; }
 }
