@@ -58,6 +58,28 @@
         <!-- eslint-disable-next-line vue/no-v-html -->
         <div ref="proseEl" class="prose" v-html="html" />
 
+        <!-- 点赞 + 分享 -->
+        <div class="detail-actions">
+          <button
+            class="like-btn"
+            :class="{ liked: liked }"
+            type="button"
+            @click="toggleLike"
+          >
+            <span class="like-ico">{{ liked ? '❤️' : '🤍' }}</span>
+            <span>{{ likeCount }}</span>
+          </button>
+
+          <div class="share-group">
+            <button type="button" class="btn btn-sm" @click="copyLink" title="复制链接">
+              🔗 复制链接
+            </button>
+            <button type="button" class="btn btn-sm" @click="openInNew" title="新窗口打开">
+              ↗️ 新窗口
+            </button>
+          </div>
+        </div>
+
         <!-- 上一篇 / 下一篇 -->
         <nav v-if="prevArticle || nextArticle" class="article-nav">
           <div class="nav-item">
@@ -84,6 +106,9 @@
         <footer class="detail-footer">
           <NuxtLink to="/" class="btn btn-ghost">← 返回首页</NuxtLink>
         </footer>
+
+        <!-- 分享提示 -->
+        <div class="share-toast" role="status"></div>
       </article>
     </div>
   </div>
@@ -158,6 +183,48 @@ const readMinutes = computed(() => estimateReadMinutes(article.value?.content ??
 
 const { progress } = useReadingProgress()
 
+// 点赞：本地状态 + 计数，演示交互（未接后端持久化）
+const liked = ref(false)
+const likeCount = ref(42)
+
+function toggleLike() {
+  liked.value = !liked.value
+  likeCount.value += liked.value ? 1 : -1
+}
+
+function currentUrl(): string {
+  if (!import.meta.client) return ''
+  return window.location.href
+}
+
+async function copyLink() {
+  if (!import.meta.client) return
+  try {
+    await navigator.clipboard.writeText(currentUrl())
+    flash('链接已复制')
+  } catch {
+    flash('复制失败，请手动复制地址栏')
+  }
+}
+
+function openInNew() {
+  if (!import.meta.client) return
+  window.open(currentUrl(), '_blank', 'noopener')
+}
+
+function flash(msg: string) {
+  if (!import.meta.client) return
+  // 复用页面上已有的临时提示机制：如果没有就用 alert 兜底
+  const el = document.querySelector('.share-toast')
+  if (el) {
+    el.textContent = msg
+    el.classList.add('show')
+    setTimeout(() => el.classList.remove('show'), 2000)
+  } else {
+    alert(msg)
+  }
+}
+
 const proseEl = ref<HTMLElement | null>(null)
 
 /**
@@ -200,3 +267,67 @@ function formatDate(iso: string | null): string {
   })
 }
 </script>
+
+<style scoped>
+.detail-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 22px 0 8px;
+  padding-top: 18px;
+  border-top: 1px dashed var(--color-border);
+  flex-wrap: wrap;
+}
+
+.like-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 18px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.like-btn:hover {
+  border-color: var(--color-error, #e5484d);
+  transform: translateY(-1px);
+}
+
+.like-btn.liked {
+  background: #fff0f0;
+  border-color: #f5a8a8;
+}
+
+.share-group {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.share-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 80px;
+  transform: translateX(-50%) translateY(10px);
+  background: #1c1b19;
+  color: #fff;
+  padding: 9px 18px;
+  border-radius: 8px;
+  font-size: 13px;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.25s;
+  z-index: 999;
+}
+
+.share-toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+</style>
