@@ -14,10 +14,14 @@
     <div v-if="notice" class="alert success">{{ notice }}</div>
 
     <div v-if="loading && !users.length" class="state">加载中…</div>
-    <div v-else-if="!users.length" class="state empty">还没有用户</div>
+    <div v-else-if="!users.length" class="empty">
+      <div class="empty-ico">👥</div>
+      <div class="empty-title">还没有用户</div>
+      <div class="empty-desc">注册后的用户会出现在这里</div>
+    </div>
 
-    <div v-else class="card table-wrap">
-      <table class="table">
+    <div v-else class="table-wrap">
+      <table class="data-table">
         <thead>
           <tr>
             <th>ID</th>

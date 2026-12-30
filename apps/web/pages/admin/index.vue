@@ -48,8 +48,9 @@
         <!-- 热门文章 -->
         <section class="card dash-panel">
           <h2 class="dash-title">🔥 热门文章</h2>
-          <div v-if="!data.topArticles.length" class="state empty">
-            还没有文章
+          <div v-if="!data.topArticles.length" class="empty">
+            <div class="empty-ico">📈</div>
+            <div class="empty-title">还没有数据</div>
           </div>
           <ol v-else class="rank-list">
             <li v-for="(a, i) in data.topArticles" :key="a.slug" class="rank-item">
@@ -68,8 +69,9 @@
         <!-- 最新评论 -->
         <section class="card dash-panel">
           <h2 class="dash-title">💬 最新评论</h2>
-          <div v-if="!data.recentComments.length" class="state empty">
-            还没有评论
+          <div v-if="!data.recentComments.length" class="empty">
+            <div class="empty-ico">💬</div>
+            <div class="empty-title">还没有评论</div>
           </div>
           <ul v-else class="rank-list">
             <li v-for="c in data.recentComments" :key="c.id" class="rank-item">
@@ -93,7 +95,10 @@
       <!-- 标签云 -->
       <section class="card dash-panel">
         <h2 class="dash-title">🏷️ 标签云</h2>
-        <div v-if="!data.tagCloud.length" class="state empty">还没有标签</div>
+        <div v-if="!data.tagCloud.length" class="empty">
+          <div class="empty-ico">🏷️</div>
+          <div class="empty-title">还没有标签</div>
+        </div>
         <div v-else class="tag-cloud">
           <NuxtLink
             v-for="t in data.tagCloud"

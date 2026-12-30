@@ -30,10 +30,14 @@
     </div>
 
     <div v-if="loading && !links.length" class="state">加载中…</div>
-    <div v-else-if="filtered.length === 0" class="state empty">这个状态下没有友链</div>
+    <div v-else-if="filtered.length === 0" class="empty">
+      <div class="empty-ico">🤝</div>
+      <div class="empty-title">这个状态下没有友链</div>
+      <div class="empty-desc">切换上方状态查看其他友链</div>
+    </div>
 
-    <div v-else class="card table-wrap">
-      <table class="table">
+    <div v-else class="table-wrap">
+      <table class="data-table">
         <thead>
           <tr>
             <th>ID</th>

@@ -14,7 +14,11 @@
     <div v-if="notice" class="alert success">{{ notice }}</div>
 
     <div v-if="loading && !comments.length" class="state">加载中…</div>
-    <div v-else-if="!comments.length" class="state empty">还没有评论</div>
+    <div v-else-if="!comments.length" class="empty">
+      <div class="empty-ico">💬</div>
+      <div class="empty-title">还没有评论</div>
+      <div class="empty-desc">读者的评论会出现在这里</div>
+    </div>
 
     <template v-else>
       <div class="cmt-list">

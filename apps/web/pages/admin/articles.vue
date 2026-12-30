@@ -6,11 +6,6 @@
         <p class="admin-sub">查看全部文章（含草稿），按状态筛选</p>
       </div>
       <div class="page-head-actions">
-        <select v-model="statusFilter" class="select" @change="reload">
-          <option :value="''">全部状态</option>
-          <option value="PUBLISHED">已发布</option>
-          <option value="DRAFT">草稿</option>
-        </select>
         <button class="btn btn-ghost" :disabled="loading" @click="reload">
           🔄 刷新
         </button>
@@ -18,16 +13,29 @@
       </div>
     </div>
 
+    <!-- 筛选条 -->
+    <div class="table-filters">
+      <select v-model="statusFilter" class="form-select" @change="reload">
+        <option :value="''">全部状态</option>
+        <option value="PUBLISHED">已发布</option>
+        <option value="DRAFT">草稿</option>
+      </select>
+      <span class="muted small">共 {{ totalPages * PAGE_SIZE }}+ 篇</span>
+    </div>
+
     <div v-if="error" class="alert error">{{ error }}</div>
     <div v-if="notice" class="alert success">{{ notice }}</div>
 
-    <div v-if="loading && !articles.length" class="state">加载中…</div>    <div v-else-if="!articles.length" class="state empty">
-      {{ statusFilter ? '这个状态下还没有文章' : '还没有文章' }}
+    <div v-if="loading && !articles.length" class="state">加载中…</div>
+    <div v-else-if="!articles.length" class="empty">
+      <div class="empty-ico">📝</div>
+      <div class="empty-title">{{ statusFilter ? '这个状态下还没有文章' : '还没有文章' }}</div>
+      <div class="empty-desc">点右上角「写文章」开始创作</div>
     </div>
 
     <template v-else>
-      <div class="card table-wrap">
-        <table class="table">
+      <div class="table-wrap">
+        <table class="data-table">
           <thead>
             <tr>
               <th>标题</th>
@@ -45,7 +53,7 @@
                 <div class="muted small mono">/{{ a.slug }}</div>
               </td>
               <td>
-                <span :class="a.status === 'PUBLISHED' ? 'badge badge-ok' : 'badge'">
+                <span :class="a.status === 'PUBLISHED' ? 'badge badge-ok' : 'badge badge-warn'">
                   {{ a.status === 'PUBLISHED' ? '已发布' : '草稿' }}
                 </span>
               </td>
@@ -216,6 +224,13 @@ onMounted(load)
   flex-wrap: wrap;
   gap: 4px;
   max-width: 180px;
+}
+
+.table-filters {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 14px;
 }
 
 .pager {

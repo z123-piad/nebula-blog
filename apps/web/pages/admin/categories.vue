@@ -15,10 +15,14 @@
     <div v-if="notice" class="alert success">{{ notice }}</div>
 
     <div v-if="loading && !categories.length" class="state">加载中…</div>
-    <div v-else-if="!categories.length" class="state empty">还没有分类</div>
+    <div v-else-if="!categories.length" class="empty">
+      <div class="empty-ico">🗂️</div>
+      <div class="empty-title">还没有分类</div>
+      <div class="empty-desc">点右上角「新建分类」开始</div>
+    </div>
 
-    <div v-else class="card table-wrap">
-      <table class="table">
+    <div v-else class="table-wrap">
+      <table class="data-table">
         <thead>
           <tr>
             <th>ID</th>
