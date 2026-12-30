@@ -32,7 +32,7 @@ mvn spring-boot:run
 验证：
 
 ```bash
-curl http://localhost:8088/actuator/health
+curl http://127.0.0.1:19091/actuator/health
 # {"status":"UP"}
 ```
 

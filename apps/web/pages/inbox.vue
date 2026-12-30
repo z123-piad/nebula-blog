@@ -3,6 +3,7 @@
     <header><div><h1>消息中心</h1><p class="muted">{{ unread }} 条未读 · 评论、审核结果与站点通知</p></div>
       <button class="btn" :disabled="busy || !unread" @click="mark(0)">全部已读</button>
     </header>
+    <button v-if="pending" class="btn" @click="pending=false;load()">消息有更新，点击刷新</button>
     <div v-if="error" class="alert error">{{error}} <button class="btn" @click="load()">重试</button></div>
     <div v-else-if="!items.length" class="empty">{{busy?'正在加载…':'还没有消息'}}</div>
     <article v-for="item in items" :key="item.id" class="card" :class="{fresh:!item.read_at}">
@@ -38,6 +39,11 @@ async function mark(id:number){
     unread.value=Math.max(0,unread.value-count)
   }catch{error.value='更新已读状态失败'}finally{busy.value=false}
 }
+const pending=ref(false)
+watch(useState('inbox-changes',()=>0),()=>{
+  if(busy.value || items.value.length>20)pending.value=true
+  else load()
+})
 onMounted(()=>load())
 </script>
 <style scoped>

@@ -332,4 +332,23 @@ public class ArticleService {
     private static String blankToNull(String s) {
         return (s == null || s.isBlank()) ? null : s.trim();
     }
+
+    /** Check the entire selection under a write lock before changing visibility. */
+    @Transactional
+    public int batchStatus(java.util.Set<Long> ids, Article.Status target) {
+        var rows=repository.lockActive(ids);
+        if(rows.size()!=ids.size()) throw new IllegalArgumentException("部分文章已删除，请刷新列表后重试");
+        int changed=0;
+        var now=java.time.Instant.now();
+        for(Article row:rows) {
+            if(row.getStatus()==target && row.getScheduledAt()==null) continue;
+            revisions.save(new Revision(row));
+            row.schedule(null);
+            row.setStatus(target);
+            row.setPublishedAt(target==Article.Status.PUBLISHED?now:null);
+            publishChanged(row);
+            changed++;
+        }
+        return changed;
+    }
 }

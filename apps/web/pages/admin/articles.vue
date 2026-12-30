@@ -26,6 +26,10 @@
       <button class="btn" @click="reset">重置</button>
       <span class="muted small">共 {{ total }} 篇</span>
       <NuxtLink v-if="isAdmin" to="/admin/trash" class="btn btn-sm">回收站</NuxtLink>
+      <template v-if="isAdmin && selected.length">
+        <button class="btn btn-sm btn-primary" :disabled="loading || deleting" @click="changeStatus('PUBLISHED')">立即发布</button>
+        <button class="btn btn-sm" :disabled="loading || deleting" @click="changeStatus('DRAFT')">撤回为草稿</button>
+      </template>
       <button v-if="isAdmin && selected.length" class="btn btn-sm btn-danger" :disabled="loading || deleting" @click="remove(selected)">移入回收站（{{ selected.length }}）</button>
     </div>
 
@@ -184,6 +188,17 @@ function flash(msg: string) {
   }, 3000)
 }
 
+async function changeStatus(status:'PUBLISHED'|'DRAFT') {
+  const ids=[...selected.value]
+  const action=status==='PUBLISHED'?'立即公开':'撤回为草稿'
+  const scheduled=articles.value.filter(a=>ids.includes(a.id)&&a.scheduledAt).length
+  if(!ids.length || deleting.value || !confirm(`确定将所选 ${ids.length} 篇文章${action}？${scheduled?`其中 ${scheduled} 篇的定时计划将被取消。`:''}`))return
+  deleting.value=true;error.value='';notice.value=''
+  try{
+    const count=await request<number>('/api/admin/articles/batch/status',{method:'PUT',body:JSON.stringify({ids,status})})
+    await load();flash(`已更新 ${count} 篇，${ids.length-count} 篇状态未变`)
+  }catch(e){error.value=e instanceof Error?e.message:'更新失败，请刷新后重试'}finally{deleting.value=false}
+}
 async function remove(ids: number[]) {
   const targets = articles.value.filter(a => ids.includes(a.id))
   const label = targets.length === 1 ? `「${targets[0]?.title}」` : `${targets.length} 篇文章`

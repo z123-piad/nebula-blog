@@ -62,6 +62,10 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         this.tokenProvider = tokenProvider;
     }
 
+    // Re-establish the authenticated principal during Spring MVC async completion.
+    @Override
+    protected boolean shouldNotFilterAsyncDispatch() { return false; }
+
     @Override
     protected void doFilterInternal(
             @NonNull HttpServletRequest request,

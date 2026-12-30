@@ -66,7 +66,10 @@ spring:
       path: /h2-console
 
 management:
+  server:
+    address: 127.0.0.1
+    port: ${NEBULA_MANAGEMENT_PORT:19091}
   endpoints:
     web:
       exposure:
-        include: health,info,metrics
+        include: health,info,metrics,prometheus

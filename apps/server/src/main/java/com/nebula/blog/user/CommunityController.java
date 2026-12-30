@@ -79,7 +79,7 @@ public class CommunityController {
         if(!enabled) db.update("delete from article_activity where user_id=? and kind='history'",user);
         return enabled;
     }
-    private static final String VISIBLE=" from inbox_messages m left join articles a on a.id=m.article_id where m.recipient=? and (m.article_id is null or (a.status='PUBLISHED' and a.deleted_at is null)) ";
+    static final String VISIBLE=" from inbox_messages m left join articles a on a.id=m.article_id where m.recipient=? and (m.article_id is null or (a.status='PUBLISHED' and a.deleted_at is null)) ";
     @RequireAuth
     @GetMapping("/me/inbox")
     public Map<String,Object> inbox(@RequestAttribute("authUserId") Long user,@RequestParam(defaultValue="0") long before) {

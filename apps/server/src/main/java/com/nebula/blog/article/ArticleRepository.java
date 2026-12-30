@@ -35,6 +35,10 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     java.util.List<Article> findByScheduledAtLessThanEqualAndDeletedAtIsNull(java.time.Instant now);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select a from Article a where a.id in :ids and a.deletedAt is null order by a.id")
+    java.util.List<Article> lockActive(@Param("ids") java.util.Set<Long> ids);
+
     Page<Article> findByDeletedAtIsNull(Pageable pageable);
     long countByDeletedAtIsNull();
     java.util.List<Article> findByStatusAndDeletedAtIsNull(Article.Status status);

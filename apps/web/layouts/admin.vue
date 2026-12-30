@@ -45,7 +45,7 @@ onMounted(refresh)
 watch(()=>route.fullPath,()=>{drawer.value=false;inbox.value=false;refresh()})
 watch(inbox,v=>{if(v)refresh()})
 function group(title:string, entries:string[][]){return {title,items:entries.map(([icon,label,path])=>({icon,label,path:path?'/admin'+(path==='/'?'':'/'+path):''}))}}
-const sections=[group('概览',[['📊','数据看板','/'],['🔔','消息中心']]),group('内容管理',[['📝','文章管理','articles'],['✍️','写文章','editor'],['🖼️','媒体库','media'],['💬','评论管理','comments'],['🏷️','分类与标签','categories'],['🤝','友链管理','links'],['🗑️','回收站','trash']]),group('用户与权限',[['👥','读者管理','users'],['🔐','角色与权限','roles']]),group('系统',[['⚙️','系统设置','settings'],['📋','操作审计','audit']])]
+const sections=[group('概览',[['📊','数据看板','/'],['🔔','消息中心']]),group('内容管理',[['📝','文章管理','articles'],['✍️','写文章','editor'],['🖼️','媒体库','media'],['💬','评论管理','comments'],['🏷️','分类与标签','categories'],['🤝','友链管理','links'],['🗑️','回收站','trash']]),group('用户与权限',[['👥','读者管理','users'],['🔐','角色与权限','roles']]),group('系统',[['📈','服务监控','monitor'],['⚙️','系统设置','settings'],['📋','操作审计','audit']])]
 const groups=computed(()=>sections.map(g=>({...g,items:g.items.filter(i=>canVisit(user.value?.role,i.path))})).filter(g=>g.items.length))
 </script>
 <style scoped>

@@ -107,4 +107,15 @@ public class AdminArticleController {
         service.delete(slug, null, true);
         return ResponseEntity.noContent().build();
     }
+
+    public record Batch(@jakarta.validation.constraints.Size(min=1,max=50)
+                        @jakarta.validation.constraints.NotNull java.util.Set<@jakarta.validation.constraints.Positive @jakarta.validation.constraints.NotNull Long> ids,
+                        @jakarta.validation.constraints.NotNull Article.Status status) {}
+
+    @RequireAdmin
+    @PutMapping("/batch/status")
+    public int batch(@jakarta.validation.Valid @RequestBody Batch batch, jakarta.servlet.http.HttpServletRequest request) {
+        request.setAttribute("batchSummary",batch.status()+" "+batch.ids());
+        return service.batchStatus(batch.ids(),batch.status());
+    }
 }

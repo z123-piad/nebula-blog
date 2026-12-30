@@ -69,17 +69,54 @@ const year = new Date().getFullYear()
 const { theme, toggle } = useTheme()
 const { isLoggedIn, isAdmin, user, logout } = useAuth()
 
+const {token}=useAuth()
 const unread=useState('inbox-unread',()=>0)
-let refreshId=0
-async function refreshInbox(){
-  const n=++refreshId
-  if(!user.value){unread.value=0;return}
-  if(route.path==='/inbox' || document.hidden)return
-  try{const res=await request<{unread:number}>('/api/me/inbox');if(n===refreshId)unread.value=res.unread}catch{ /* retry on next visit */ }
+const changes=useState('inbox-changes',()=>0)
+const api=useRuntimeConfig().public.apiBase
+let controller:AbortController|undefined
+let retry:ReturnType<typeof setTimeout>|undefined
+let last=''
+function stopStream(){
+  controller?.abort();controller=undefined;clearTimeout(retry)
 }
-watch([()=>user.value?.id,()=>route.path],()=>{if(import.meta.client)refreshInbox()})
-onMounted(()=>{refreshInbox();window.addEventListener('focus',refreshInbox)})
-onBeforeUnmount(()=>window.removeEventListener('focus',refreshInbox))
+async function connect(){
+  stopStream()
+  if(!token.value || !user.value || document.hidden)return
+  const current=new AbortController()
+  controller=current
+  let stalled=false
+  function timeout(){stalled=true;current.abort()}
+  let watchdog=setTimeout(timeout,20000)
+  try{
+    const res=await fetch(`${api}/api/me/inbox/events`,{headers:{Authorization:`Bearer ${token.value}`,Accept:'text/event-stream'},signal:current.signal,cache:'no-store'})
+    if(!res.ok || !res.body)throw new Error('inbox stream unavailable')
+    const reader=res.body.pipeThrough(new TextDecoderStream()).getReader()
+    let buffer=''
+    while(!current.signal.aborted){
+      const chunk=await reader.read()
+      if(chunk.done)break
+      buffer+=chunk.value
+      const lines=buffer.split('\n');buffer=lines.pop()||''
+      for(const line of lines){
+        if(!line.startsWith('data:') || current.signal.aborted)continue
+        clearTimeout(watchdog);watchdog=setTimeout(timeout,20000)
+        const state=JSON.parse(line.slice(5))
+        const stamp=`${state.newest}/${state.total}/${state.unread}`
+        if(last && stamp!==last && route.path==='/inbox')changes.value++
+        unread.value=state.unread;last=stamp
+      }
+    }
+  }catch{
+    if(current!==controller || (current.signal.aborted && !stalled))return
+    try{const summary=await request<{unread:number}>('/api/me/inbox');if(current===controller && !document.hidden){unread.value=summary.unread;changes.value++}}catch{/* retry below */}
+  }finally{
+    clearTimeout(watchdog)
+    if(current===controller && (!current.signal.aborted || stalled))retry=setTimeout(connect,8000)
+  }
+}
+watch(()=>user.value?.id,()=>{if(import.meta.client){last='';unread.value=0;connect()}})
+onMounted(()=>{connect();document.addEventListener('visibilitychange',connect)})
+onBeforeUnmount(()=>{stopStream();document.removeEventListener('visibilitychange',connect)})
 async function onLogout() {
   await logout()
 }

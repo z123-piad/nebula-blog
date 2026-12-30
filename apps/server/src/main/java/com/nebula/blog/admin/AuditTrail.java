@@ -27,6 +27,7 @@ public class AuditTrail implements WebMvcConfigurer, HandlerInterceptor {
         if (!Set.of("POST","PUT","DELETE","PATCH").contains(request.getMethod())) return;
         String action=method.getBeanType().getSimpleName()+"."+method.getMethod().getName();
         String target=request.getRequestURI();
+        if (request.getAttribute("batchSummary") instanceof String summary) target+=" "+summary;
         if (action.equals("AdminCommentController.review")) {
             String status=request.getParameter("status");
             if (status!=null && status.matches("APPROVED|PENDING|REJECTED")) target+=" → "+status;
