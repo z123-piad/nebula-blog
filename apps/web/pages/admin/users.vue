@@ -67,6 +67,7 @@
             <td class="muted small">{{ formatDate(u.createdAt) }}</td>
             <td>
               <div class="row-actions">
+                <button v-if="u.enabled" class="btn btn-sm" :disabled="busyId!==null" @click="sendMessage(u)">站内信</button>
                 <button
                   v-if="u.id !== me?.id"
                   class="btn btn-sm"
@@ -126,6 +127,15 @@ async function load() {
   }
 }
 
+async function sendMessage(u: AuthUser){
+  const body=prompt(`给 ${u.displayName||u.username} 发送站内信（最多 500 字）`)?.trim()
+  if(!body)return
+  if(body.length>500){error.value='站内信最多 500 字';return}
+  if(!confirm(`确认发给 ${u.username}？\n${body}`))return
+  busyId.value=u.id;error.value=''
+  try{const sent=await request<number>(`/api/admin/users/${u.id}/message`,{method:'POST',body:JSON.stringify({body})});if(sent===1)flash('站内信已发送');else error.value='账号不可用'}
+  catch{error.value='发送失败'}finally{busyId.value=null}
+}
 function flash(msg: string) {
   notice.value = msg
   // 3 秒后自动消失，不用用户手动关

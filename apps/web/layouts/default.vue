@@ -32,6 +32,7 @@
           <!-- 已登录：显示用户名 + 退出 -->
           <template v-else>
             <NuxtLink to="/write" class="nav-write">✍️ 写文章</NuxtLink>
+            <NuxtLink to="/inbox" title="消息中心">消息{{unread?` (${unread})`:''}}</NuxtLink>
             <NuxtLink to="/me" class="nav-user" :title="'个人中心'">
               {{ user?.displayName || user?.username }}
             </NuxtLink>
@@ -68,6 +69,17 @@ const year = new Date().getFullYear()
 const { theme, toggle } = useTheme()
 const { isLoggedIn, isAdmin, user, logout } = useAuth()
 
+const unread=useState('inbox-unread',()=>0)
+let refreshId=0
+async function refreshInbox(){
+  const n=++refreshId
+  if(!user.value){unread.value=0;return}
+  if(route.path==='/inbox' || document.hidden)return
+  try{const res=await request<{unread:number}>('/api/me/inbox');if(n===refreshId)unread.value=res.unread}catch{ /* retry on next visit */ }
+}
+watch([()=>user.value?.id,()=>route.path],()=>{if(import.meta.client)refreshInbox()})
+onMounted(()=>{refreshInbox();window.addEventListener('focus',refreshInbox)})
+onBeforeUnmount(()=>window.removeEventListener('focus',refreshInbox))
 async function onLogout() {
   await logout()
 }

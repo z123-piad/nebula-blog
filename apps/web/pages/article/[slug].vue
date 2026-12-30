@@ -63,14 +63,16 @@
         <div class="detail-actions">
           <button
             class="like-btn"
-            :class="{ liked: liked }"
+            :class="{ liked: activity.liked }" :aria-pressed="activity.liked" :disabled="saving" aria-label="点赞"
             type="button"
-            @click="toggleLike"
+            @click="toggleActivity('like')"
           >
-            <span class="like-ico">{{ liked ? '❤️' : '🤍' }}</span>
-            <span>{{ likeCount }}</span>
+            <span class="like-ico">{{ activity.liked ? '❤️' : '🤍' }}</span>
+            <span>{{ activity.likes ?? '—' }}</span>
           </button>
 
+          <button class="btn favorite" :aria-pressed="activity.favorite" :disabled="saving" @click="toggleActivity('favorite')">{{ activity.favorite?'★ 已收藏':'☆ 收藏' }}</button>
+          <span v-if="activityError" role="alert">{{activityError}}</span>
           <div class="share-group">
             <button type="button" class="btn btn-sm" @click="copyLink" title="复制链接">
               🔗 复制链接
@@ -184,13 +186,30 @@ const readMinutes = computed(() => estimateReadMinutes(article.value?.content ??
 
 const { progress } = useReadingProgress()
 
-// 点赞：本地状态 + 计数，演示交互（未接后端持久化）
-const liked = ref(false)
-const likeCount = ref(42)
-
-function toggleLike() {
-  liked.value = !liked.value
-  likeCount.value += liked.value ? 1 : -1
+type Activity={likes:number|null,liked:boolean,favorite:boolean}
+const {user}=useAuth()
+const activity=ref<Activity>({likes:null,liked:false,favorite:false}),saving=ref(true),activityError=ref('')
+let version=0
+async function syncActivity(){
+  const n=++version, key=encodeURIComponent(slug.value)
+  saving.value=true;activityError.value=''
+  try{
+    const own=!!user.value
+    const result=await request<Activity>(`/api/articles/${key}/activity`)
+    if(n!==version)return
+    activity.value=result
+    if(own && await request<boolean>('/api/me/history-enabled') && n===version)
+      await request(`/api/me/activity/history/${key}?active=true`,{method:'PUT'})
+  }catch{if(n===version)activityError.value='互动状态更新失败'}finally{if(n===version)saving.value=false}
+}
+onMounted(()=>{if(article.value)syncActivity()})
+watch(()=>user.value?.id,()=>{if(article.value)syncActivity()})
+async function toggleActivity(kind:'like'|'favorite'){
+  if(!user.value)return navigateTo('/login?redirect='+encodeURIComponent(route.fullPath))
+  const active=kind==='like'?!activity.value.liked:!activity.value.favorite
+  saving.value=true;activityError.value=''
+  try{activity.value=await request<Activity>(`/api/me/activity/${kind}/${encodeURIComponent(slug.value)}?active=${active}`,{method:'PUT'})}
+  catch{activityError.value='操作失败，请重试'}finally{saving.value=false}
 }
 
 function currentUrl(): string {

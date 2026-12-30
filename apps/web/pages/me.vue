@@ -2,6 +2,7 @@
   <div class="page me-page">
     <h1 class="admin-title">个人中心</h1>
     <p class="admin-sub">管理你的资料、密码和文章</p>
+    <p><NuxtLink class="btn" to="/library">我的阅读 · 收藏与历史</NuxtLink> <NuxtLink class="btn" to="/inbox">消息中心</NuxtLink></p>
 
     <!-- 未登录：先提示（登录态由客户端 restore 后才有，SSR 拿不到） -->
     <div v-if="!isLoggedIn" class="state">
