@@ -2,7 +2,7 @@
   <div class="layout" :data-theme="theme">
     <header class="header">
       <div class="container">
-        <NuxtLink to="/" class="logo">🌌 Nebula Blog</NuxtLink>
+        <NuxtLink to="/" class="logo">🌌 {{site?.name || 'Nebula Blog'}}</NuxtLink>
 
         <button class="btn menu-toggle" aria-controls="site-nav" :aria-expanded="open" @click="open = !open">{{ open ? '收起' : '菜单 ☰' }}</button>
         <nav id="site-nav" class="nav" :class="{ expanded: open }" @keydown.esc="open = false">
@@ -49,7 +49,7 @@
 
     <footer class="footer">
       <div class="container">
-        <p>© {{ year }} Nebula Blog · 用最新技术栈从零搭建</p>
+        <p>© {{ year }} {{site?.name || 'Nebula Blog'}} · {{site?.footer || '用最新技术栈从零搭建'}}</p>
         <p class="muted small">
           Spring Boot 3.5.3 + Java 25 · Nuxt 4 + Vue 3
         </p>
@@ -59,6 +59,8 @@
 </template>
 
 <script setup lang="ts">
+const {data:site}=await useFetch('/console-data/site',{key:'site-config'})
+useHead(()=>({titleTemplate:`%s | ${site.value?.name || 'Nebula Blog'}`,meta:[{name:'description',content:site.value?.description || '个人博客'}]}))
 const open = ref(false)
 const route = useRoute()
 watch(() => route.fullPath, () => { open.value = false })

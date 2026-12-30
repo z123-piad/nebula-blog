@@ -1,8 +1,9 @@
 <template>
-  <div class="page auth-page">
+  <div class="page auth-page" :class="{consoleLogin:adminLogin}">
+    <div v-if="adminLogin" class="intro"><img src="/nebula-192.png" width="58" alt=""><h2>Nebula Blog</h2><p>管理控制台</p><p>撰写文章 · 管理读者 · 查看访问趋势</p><NuxtLink to="/">← 返回博客前台</NuxtLink></div>
     <div class="card auth-card">
-      <h1>登录</h1>
-      <p class="muted">登录后可以写文章、管理内容</p>
+      <h1>{{adminLogin?'管理后台登录':'登录'}}</h1>
+      <p class="muted">{{adminLogin?'请使用管理员账号登录':'登录后可以写文章、管理内容'}}</p>
 
       <!-- 错误提示 -->
       <div v-if="error" class="alert error">{{ error }}</div>
@@ -65,6 +66,7 @@ useHead({ title: '登录' })
 
 const { login, isLoggedIn } = useAuth()
 const route = useRoute()
+const adminLogin=computed(()=>String(route.query.redirect||'').startsWith('/admin'))
 
 const form = reactive({
   username: '',
@@ -125,6 +127,8 @@ async function onFeishuLogin() {
     const res = await $fetch<{ url: string }>(
       `${base}/api/auth/feishu/authorize`
     )
+    if (adminLogin.value) sessionStorage.setItem("nebula-admin-return", "/admin")
+    else sessionStorage.removeItem("nebula-admin-return")
     window.location.href = res.url
   } catch (e) {
     error.value = e instanceof Error ? e.message : '无法发起飞书登录'
@@ -153,3 +157,5 @@ async function onSubmit() {
   }
 }
 </script>
+
+<style scoped>.consoleLogin{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:40px;max-width:940px;margin:auto;min-height:65vh}.intro img{border-radius:14px}.intro h2{font-size:30px;margin:12px 0}.intro p{margin:12px 0}.consoleLogin .auth-card{width:100%;margin:auto}@media(max-width:760px){.consoleLogin{display:block}.intro{display:none}}</style>

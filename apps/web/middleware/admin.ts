@@ -20,6 +20,6 @@ export default defineNuxtRouteMiddleware(async (to) => {
 
   // 登录了但不是管理员 → 回首页
   if (!isAdmin.value) {
-    return navigateTo('/')
+    return navigateTo('/admin-access')
   }
 })

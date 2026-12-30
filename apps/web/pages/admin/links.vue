@@ -4,7 +4,7 @@
       <div>
         <h1 class="admin-title">友链管理</h1>
         <p class="admin-sub">
-          新建的友链默认「待审核」，审核通过才会出现在前台
+          {{ links.length }} 个站点 · {{ links.filter(l=>l.status==='PENDING').length }} 待审核 · {{ links.filter(l=>l.status==='ACTIVE').length }} 已展示
         </p>
       </div>
       <div class="page-head-actions">

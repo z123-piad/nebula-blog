@@ -3,7 +3,7 @@
     <!-- ===== Hero：站点门面 ===== -->
     <section class="home-hero">
       <div class="home-hero-text">
-        <span class="hero-hi">🌌 Nebula Blog · 从零搭建</span>
+        <span class="hero-hi">🌌 {{site?.name || 'Nebula Blog'}} · {{site?.subtitle || '从零搭建'}}</span>
         <h1>
           用最新技术栈<br />
           写作与<span class="grad">记录</span>
@@ -229,6 +229,7 @@
 </template>
 
 <script setup lang="ts">
+const {data:site}=await useFetch('/console-data/site',{key:'site-config'})
 import type { ArticleSummary, Page } from '~/types/article'
 import { estimateReadMinutes } from '~/composables/useMarkdown'
 import { authFetchOptions } from '~/composables/useApi'

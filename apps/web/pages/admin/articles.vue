@@ -3,23 +3,27 @@
     <div class="page-head">
       <div>
         <h1 class="admin-title">文章管理</h1>
-        <p class="admin-sub">查看全部文章（含草稿），按状态筛选</p>
+        <p class="admin-sub">管理已发布文章和草稿</p>
       </div>
       <div class="page-head-actions">
         <button class="btn btn-ghost" :disabled="loading || deleting" @click="reload">
           🔄 刷新
         </button>
-        <NuxtLink to="/write" class="btn btn-primary">✍️ 写文章</NuxtLink>
+        <NuxtLink to="/admin/editor" class="btn btn-primary">✍️ 写文章</NuxtLink>
       </div>
     </div>
 
     <!-- 筛选条 -->
     <div class="table-filters">
-      <select v-model="statusFilter" :disabled="loading || deleting" class="form-select" @change="reload">
+      <input v-model="keyword" class="input" style="max-width:200px" placeholder="搜索标题、摘要、地址" @input="filterRows">
+      <select v-model="statusFilter" :disabled="loading || deleting" class="form-select" @change="filterRows">
         <option :value="''">全部状态</option>
         <option value="PUBLISHED">已发布</option>
         <option value="DRAFT">草稿</option>
       </select>
+      <select v-model="category" class="form-select" aria-label="分类" @change="filterRows"><option value="">全部分类</option><option value="none">未分类</option><option v-for="c in categories" :key="c.id" :value="String(c.id)">{{c.name}}</option></select>
+      <select v-model="tag" class="form-select" aria-label="标签" @change="filterRows"><option value="">全部标签</option><option v-for="[name] in tags" :key="name">{{name}}</option></select>
+      <button class="btn" @click="reset">重置</button>
       <span class="muted small">共 {{ total }} 篇</span>
       <NuxtLink to="/admin/trash" class="btn btn-sm">回收站</NuxtLink>
       <button v-if="selected.length" class="btn btn-sm btn-danger" :disabled="loading || deleting" @click="remove(selected)">移入回收站（{{ selected.length }}）</button>
@@ -42,10 +46,10 @@
             <tr>
               <th><input type="checkbox" aria-label="全选本页" :disabled="loading || deleting" :checked="selected.length === articles.length" :indeterminate="selected.length > 0 && selected.length < articles.length" @change="selected = selected.length === articles.length ? [] : articles.map(a => a.id)"></th>
               <th>标题</th>
-              <th>状态</th>
+              <th>分类</th><th>状态</th>
               <th>标签</th>
               <th>阅读</th>
-              <th>更新时间</th>
+              <th>发布时间</th>
               <th>操作</th>
             </tr>
           </thead>
@@ -56,6 +60,7 @@
                 <div class="art-title">{{ a.title }}</div>
                 <div class="muted small mono">/{{ a.slug }}</div>
               </td>
+              <td><span class="tag tag-purple">{{categories.find(c=>c.id===a.categoryId)?.name || '未分类'}}</span></td>
               <td>
                 <span :class="a.status === 'PUBLISHED' ? 'badge badge-ok' : 'badge badge-warn'">
                   {{ a.status === 'PUBLISHED' ? '已发布' : '草稿' }}
@@ -68,7 +73,7 @@
                 </div>
               </td>
               <td class="muted">{{ a.viewCount }}</td>
-              <td class="muted small">{{ formatDate(a.updatedAt) }}</td>
+              <td class="muted small">{{ a.publishedAt ? formatDate(a.publishedAt) : '—' }}</td>
               <td>
                 <div class="row-actions">
                   <!-- 草稿只有作者本人（或管理员）能预览：后端会挡 -->
@@ -79,7 +84,7 @@
                   >
                     查看
                   </NuxtLink>
-                  <NuxtLink :to="`/write?slug=${encodeURIComponent(a.slug)}`" class="btn btn-sm">
+                  <NuxtLink :to="`/admin/editor?slug=${encodeURIComponent(a.slug)}`" class="btn btn-sm">
                     编辑
                   </NuxtLink>
                   <button
@@ -112,7 +117,7 @@
 
 <script setup lang="ts">
 import type { ArticleSummary } from '~/types/article'
-import type { ArticleFilter } from '~/types/admin'
+
 
 useHead({ title: '文章管理' })
 definePageMeta({ middleware: 'admin', layout: 'admin' })
@@ -127,7 +132,21 @@ const deleting = ref(false)
 const selected = ref<number[]>([])
 const total = ref(0)
 /** '' = 全部。用字符串而不是 null 是因为 v-model 和 select 的配合更直接 */
-const statusFilter = ref('')
+const query=useRoute().query
+const statusFilter=ref(query.status==='DRAFT'?'DRAFT':'')
+const keyword=ref(''),category=ref(''),tag=ref(typeof query.tag==='string'?query.tag:'')
+const categories=ref<import('~/types/category').Category[]>([])
+const inventory=ref<ArticleSummary[]>([])
+const tags=computed(()=>tagCounts(inventory.value))
+function reset(){keyword.value=category.value=tag.value=statusFilter.value='';filterRows()}
+function filterRows(){page.value=0;showPage()}
+function showPage(){
+  const q=keyword.value.trim().toLowerCase()
+  const rows=inventory.value.filter(a=>(!q || [a.title,a.slug,a.summary].join(' ').toLowerCase().includes(q)) && (!statusFilter.value || a.status===statusFilter.value) && (!tag.value || a.tags.includes(tag.value)) && (!category.value || String(a.categoryId??'none')===category.value))
+  total.value=rows.length; totalPages.value=Math.ceil(rows.length/PAGE_SIZE)
+  page.value=Math.min(page.value,Math.max(0,totalPages.value-1));selected.value=[]
+  articles.value=rows.slice(page.value*PAGE_SIZE,(page.value+1)*PAGE_SIZE)
+}
 
 const PAGE_SIZE = 20
 
@@ -135,12 +154,8 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    const res = await adminArticlesApi.list(page.value, PAGE_SIZE,
-      (statusFilter.value || null) as ArticleFilter)
-    selected.value = []
-    total.value = res.totalElements
-    articles.value = res.content
-    totalPages.value = res.totalPages
+    const [rows,cats]=await Promise.all([loadAdminInventory(),categoriesApi.list()])
+    inventory.value=rows;categories.value=cats;showPage()
   } catch (e) {
     error.value = e instanceof Error ? e.message : '加载失败'
   } finally {
@@ -156,7 +171,7 @@ function reload() {
 
 function go(p: number) {
   page.value = p
-  load()
+  showPage()
   // 翻页后滚回顶部，否则用户停在旧位置看不到新数据
   if (import.meta.client) window.scrollTo({ top: 0, behavior: 'smooth' })
 }

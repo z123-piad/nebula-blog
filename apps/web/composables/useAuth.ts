@@ -137,15 +137,19 @@ export function useAuth() {
    * 调 /me，401 就说明过期了，清掉。
    */
   async function refresh() {
-    if (!token.value) return
+    const previous = token.value
+    if (!previous) return
     try {
       const res = await authApi.me()
+      if (token.value !== previous) return
       user.value = res.user
       if (import.meta.client) {
         localStorage.setItem(USER_KEY, JSON.stringify(res.user))
       }
-    } catch {
-      clear()
+    } catch (error) {
+      // 页面跳转可能取消正在进行的请求。只有明确的鉴权失败才清除本地凭据。
+      const status = (error as {status?:number}).status
+      if (previous === token.value && (status === 401 || status === 403)) clear()
     }
   }
 

@@ -83,7 +83,9 @@ onMounted(() => {
     const redirect = typeof route.query.redirect === 'string'
       ? route.query.redirect
       : '/'
-    navigateTo(redirect)
+    const adminReturn = sessionStorage.getItem("nebula-admin-return")
+    sessionStorage.removeItem("nebula-admin-return")
+    navigateTo(adminReturn === "/admin" ? "/admin" : redirect)
   } catch {
     error.value = '登录信息解析失败，请重试'
   }

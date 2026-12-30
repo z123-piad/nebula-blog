@@ -127,7 +127,7 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
     } catch {
       // 解析失败就用默认信息
     }
-    throw new Error(message)
+    throw Object.assign(new Error(message), {status:res.status})
   }
 
   return res.json() as Promise<T>

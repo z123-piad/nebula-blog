@@ -2,14 +2,16 @@
   <div>
     <div class="page-head">
       <div>
-        <h1 class="admin-title">用户管理</h1>
-        <p class="admin-sub">管理员功能：查看、改角色、禁用、删除用户</p>
+        <h1 class="admin-title">读者管理</h1>
+        <p class="admin-sub">查看注册成员、调整角色或停用账号</p>
       </div>
       <button class="btn btn-ghost" :disabled="loading" @click="load">
         🔄 刷新
       </button>
     </div>
 
+    <div class="stats-grid"><div class="stat-card" v-for="item in stats" :key="item.name"><div class="stat-card-title">{{item.name}}</div><div class="stat-card-value">{{item.value}}</div></div></div>
+    <div class="table-filters"><input class="input" style="max-width:250px" v-model="keyword" placeholder="搜索用户名、昵称或邮箱"><select v-model="state" class="form-select"><option value="">全部状态</option><option value="enabled">正常</option><option value="disabled">已停用</option></select><span>共 {{visible.length}} 人</span></div>
     <div v-if="error" class="alert error">{{ error }}</div>
     <div v-if="notice" class="alert success">{{ notice }}</div>
 
@@ -34,7 +36,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="u in users" :key="u.id">
+          <tr v-for="u in visible" :key="u.id">
             <td>{{ u.id }}</td>
             <td>
               <strong>{{ u.username }}</strong>
@@ -91,7 +93,7 @@
 <script setup lang="ts">
 import type { AuthUser } from '~/types/auth'
 
-useHead({ title: '用户管理' })
+useHead({ title: '读者管理' })
 
 // 管理员页面：路由中间件在服务端就拦住非管理员
 definePageMeta({ middleware: 'admin', layout: 'admin' })
@@ -99,6 +101,9 @@ definePageMeta({ middleware: 'admin', layout: 'admin' })
 const { user: me } = useAuth()
 
 const users = ref<AuthUser[]>([])
+const keyword=ref(''),state=ref('')
+const visible=computed(()=>users.value.filter(u=>(!state.value || u.enabled===(state.value==='enabled')) && [u.username,u.displayName,u.email].join(' ').toLowerCase().includes(keyword.value.trim().toLowerCase())))
+const stats=computed(()=>[{name:'注册用户',value:users.value.length},{name:'普通读者',value:users.value.filter(u=>u.role==='USER').length},{name:'管理员',value:users.value.filter(u=>u.role==='ADMIN').length},{name:'已停用',value:users.value.filter(u=>!u.enabled).length}])
 const loading = ref(false)
 const error = ref('')
 const notice = ref('')
@@ -109,8 +114,9 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    const page = await adminApi.users(0, 100)
-    users.value = page.content
+    const rows:AuthUser[]=[]
+    for(let i=0;;i++){const page=await adminApi.users(i,100);rows.push(...page.content);if(page.last)break}
+    users.value=rows
   } catch (e) {
     error.value = e instanceof Error ? e.message : '加载失败'
   } finally {

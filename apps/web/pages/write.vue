@@ -55,6 +55,7 @@
         <span class="hint">{{ form.summary.length }}/500</span>
       </label>
 
+      <label class="field"><span class="label">分类</span><select class="input" v-model="form.categoryId"><option :value="null">未分类</option><option v-for="c in categories" :key="c.id" :value="c.id">{{c.name}}</option></select></label>
       <!-- 标签 -->
       <label class="field">
         <span class="label">标签</span>
@@ -69,7 +70,7 @@
 
       <!-- 正文 -->
       <div class="field">
-        <span class="label">正文 *（Markdown）</span>
+        <span class="label">正文 *（Markdown） · {{ form.content.length }} 字 · 约 {{Math.max(1,Math.ceil(form.content.length/400))}} 分钟</span>
         <div class="editor-split">
           <textarea
             v-model="form.content"
@@ -169,6 +170,7 @@ const form = reactive({
   slug: '',
   summary: '',
   tags: '',
+  categoryId: null as number | null,
   content: '',
   status: 'DRAFT' as 'DRAFT' | 'PUBLISHED'
 })
@@ -210,7 +212,9 @@ function restoreDraft() {
   }
 }
 
+const categories=ref<import('~/types/category').Category[]>([])
 onMounted(async () => {
+  categoriesApi.list().then(rows=>{categories.value=rows}).catch(()=>{errorMsg.value='分类加载失败'})
   // 编辑模式：先拉文章，填表单；新写模式：恢复本地草稿
   if (isEditing.value) {
     await loadForEdit()
@@ -245,6 +249,7 @@ async function loadForEdit() {
     form.summary = detail.summary ?? ''
     form.tags = (detail.tags ?? []).join(',')
     form.content = detail.content ?? ''
+    form.categoryId = detail.categoryId
     form.status = detail.status
     clearDraft()
   } catch (e) {
@@ -307,7 +312,7 @@ async function onSubmit() {
       const updated = await articlesApi.update(originalSlug.value, payload)
       successMsg.value = '已保存，正在跳转…'
       originalSlug.value = updated.slug
-      await router.push(`/article/${updated.slug}`)
+      await router.push(updated.status==='DRAFT'?'/admin/articles':`/article/${updated.slug}`)
       return
     }
 
@@ -357,6 +362,7 @@ function buildPayload() {
     title: form.title.trim(),
     summary: form.summary.trim() || undefined,
     content: form.content,
+    categoryId: form.categoryId,
     tags: form.tags.trim() || undefined,
     status: form.status
   }

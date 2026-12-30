@@ -2,7 +2,7 @@
   <div>
     <div class="page-head">
       <div>
-        <h1 class="admin-title">分类管理</h1>
+        <h1 class="admin-title">分类与标签</h1>
         <p class="admin-sub">增删改分类；分类下有文章时不允许删除</p>
       </div>
       <div class="page-head-actions">
@@ -14,6 +14,7 @@
     <div v-if="error" class="alert error">{{ error }}</div>
     <div v-if="notice" class="alert success">{{ notice }}</div>
 
+    <div class="taxonomy"><div style="min-width:0">
     <div v-if="loading && !categories.length" class="state">加载中…</div>
     <div v-else-if="!categories.length" class="empty">
       <div class="empty-ico">🗂️</div>
@@ -61,7 +62,7 @@
           </tr>
         </tbody>
       </table>
-    </div>
+    </div></div><section class="card" style="padding:18px"><h2 style="font-size:17px">标签云</h2><input class="input" placeholder="搜索标签" v-model="filter"><p class="muted small">点击标签查看关联文章，含草稿</p><NuxtLink v-for="[name,count] in tags" :key="name" class="tag tag-blue" style="margin:4px" :style="{fontSize:Math.min(20,12+count)+'px'}" :to="{path:'/admin/articles',query:{tag:name}}">{{name}} · {{count}}</NuxtLink><p v-if="!tags.length">暂无匹配标签</p></section></div>
 
     <!-- 新建 / 编辑弹窗 -->
     <div v-if="modalOpen" class="modal-mask" @click.self="closeModal">
@@ -116,11 +117,13 @@
 import { adminCategoriesApi } from '~/composables/useApi'
 import type { Category } from '~/types/category'
 
-useHead({ title: '分类管理' })
+useHead({ title: '分类与标签' })
 
 // 管理员页面：路由中间件在服务端就拦住非管理员
 definePageMeta({ middleware: 'admin', layout: 'admin' })
 
+const filter=ref(''),allTags=ref<[string,number][]>([])
+const tags=computed(()=>allTags.value.filter(([t])=>t.toLowerCase().includes(filter.value.toLowerCase())))
 const categories = ref<Category[]>([])
 const loading = ref(false)
 const saving = ref(false)
@@ -143,6 +146,7 @@ async function load() {
   error.value = ''
   try {
     categories.value = await adminCategoriesApi.list()
+    allTags.value=tagCounts(await loadAdminInventory())
   } catch (e) {
     error.value = e instanceof Error ? e.message : '加载失败'
   } finally {
@@ -242,3 +246,5 @@ async function remove(c: Category) {
 
 onMounted(load)
 </script>
+
+<style scoped>.taxonomy{display:grid;grid-template-columns:minmax(0,2fr) minmax(220px,1fr);gap:16px;align-items:start}@media(max-width:1100px){.taxonomy{grid-template-columns:1fr}}</style>
