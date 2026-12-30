@@ -1,6 +1,7 @@
 package com.nebula.blog.article;
 
 import com.nebula.blog.auth.RequireAuth;
+import com.nebula.blog.search.HybridSearchService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -39,12 +40,18 @@ public class ArticleController {
 
     private final ArticleService service;
 
-    public ArticleController(ArticleService service) {
+    private final HybridSearchService searchService;
+
+    public ArticleController(ArticleService service, HybridSearchService searchService) {
         this.service = service;
+        this.searchService = searchService;
     }
 
     /**
      * 分页列表。
+     *
+     * <p>带 {@code keyword} 时走混合检索（ES 全文 + 向量语义 + RRF 融合），
+     * 否则走普通分页。详见 {@link HybridSearchService}。
      *
      * @param page    页码，从 0 开始
      * @param size    每页条数，上限 50
@@ -128,6 +135,18 @@ public class ArticleController {
     public ResponseEntity<Void> delete(@PathVariable String slug) {
         service.delete(slug, currentUserId(), isAdmin());
         return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * 搜索服务的健康状态（管理用）。
+     *
+     * <p>返回 ES / Ollama 两路是否可用、向量索引里有多少条。
+     * 排查「为什么搜索没结果」时先看这个。
+     */
+    @RequireAuth
+    @GetMapping("/search/status")
+    public java.util.Map<String, Object> searchStatus() {
+        return searchService.status();
     }
 
     /**

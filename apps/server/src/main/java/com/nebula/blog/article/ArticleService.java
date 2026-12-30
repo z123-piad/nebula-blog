@@ -2,6 +2,8 @@ package com.nebula.blog.article;
 
 import com.nebula.blog.auth.ForbiddenException;
 import com.nebula.blog.comment.CommentRepository;
+import com.nebula.blog.search.HybridSearchService;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -34,9 +36,31 @@ public class ArticleService {
      */
     private final CommentRepository commentRepository;
 
-    public ArticleService(ArticleRepository repository, CommentRepository commentRepository) {
+    /**
+     * 事件发布器 —— 文章变更时通知搜索模块同步索引。
+     *
+     * <p>为什么用事件而不是直接注入 {@code HybridSearchService}：
+     * 那会造成 article → search 的循环依赖（search 已经依赖
+     * ArticleRepository 读数据）。事件让依赖变成单向的。
+     */
+    private final ApplicationEventPublisher events;
+
+    /**
+     * 混合检索服务。
+     *
+     * <p>这里注入它是为了「有关键词时走混合检索」。
+     * 注意它又依赖 ArticleRepository，但那个依赖是 search → article，
+     * 而这里 article → search，两边各拿一半 —— 用事件解耦的是
+     * 索引同步那条链路，读取链路是同步调用，没环。
+     */
+    private final HybridSearchService searchService;
+
+    public ArticleService(ArticleRepository repository, CommentRepository commentRepository,
+                          ApplicationEventPublisher events, HybridSearchService searchService) {
         this.repository = repository;
         this.commentRepository = commentRepository;
+        this.events = events;
+        this.searchService = searchService;
     }
 
     /**
@@ -50,6 +74,14 @@ public class ArticleService {
         // 空字符串统一当作 null，避免 SQL 里出现 LIKE '%%'
         String k = blankToNull(keyword);
         String t = blankToNull(tag);
+
+        // 有关键词且没指定标签时走混合检索（ES + 向量 + RRF）。
+        // 指定了标签就退回 LIKE —— 标签筛选是精确匹配，
+        // 混合检索的语义相关度排序对它没意义。
+        if (k != null && t == null) {
+            return searchService.search(k, pageable);
+        }
+
         return repository.searchPublished(k, t, pageable)
                 .map(ArticleResponse::summaryOf);
     }
@@ -96,7 +128,9 @@ public class ArticleService {
         a.setContent(req.content());
         a.setTags(req.tags());
         a.setStatus(req.status() == null ? Article.Status.DRAFT : req.status());
-        return ArticleResponse.detailOf(repository.save(a));
+        Article saved = repository.save(a);
+        publishChanged(saved);
+        return ArticleResponse.detailOf(saved);
     }
 
     /**
@@ -123,7 +157,9 @@ public class ArticleService {
         if (req.status() != null) {
             a.setStatus(req.status());
         }
-        return ArticleResponse.detailOf(repository.save(a));
+        Article saved = repository.save(a);
+        publishChanged(saved);
+        return ArticleResponse.detailOf(saved);
     }
 
     /**
@@ -156,6 +192,18 @@ public class ArticleService {
         commentRepository.deleteByArticleId(a.getId());
 
         repository.delete(a);
+        // 删除也发事件，让搜索模块把索引清掉
+        events.publishEvent(new HybridSearchService.ArticleChangedEvent(a, true));
+    }
+
+    /**
+     * 发布文章变更事件。
+     *
+     * <p>{@code AFTER_COMMIT} 的监听器会在事务真正提交后才执行，
+     * 所以这里不用等 —— 发出去就行，回滚时监听器不会跑。
+     */
+    private void publishChanged(Article a) {
+        events.publishEvent(new HybridSearchService.ArticleChangedEvent(a, false));
     }
 
     /**

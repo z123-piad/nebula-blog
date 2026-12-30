@@ -10,6 +10,25 @@ nebula:
     jwt-expiration: 604800000
     # 允许的跨域来源（前端 dev server）
     allowed-origins: http://localhost:3000,http://192.168.10.128:3000
+  search:
+    # 是否启用混合检索（false 时退回纯 LIKE 查询）
+    enabled: true
+    # Elasticsearch
+    es-url: ${NEBULA_ES_URL:http://localhost:9200}
+    es-username: ${NEBULA_ES_USERNAME:elastic}
+    # 密码不能写进文件（仓库要推 GitHub），用环境变量注入
+    es-password: ${NEBULA_ES_PASSWORD:}
+    es-index: nebula-articles
+    # Ollama embedding（局域网另一台 Windows 机器）
+    vector-url: ${NEBULA_OLLAMA_URL:http://192.168.1.158:11434}
+    embedding-model: bge-m3
+    # 向量维度：bge-m3=1024，bge-small-zh-v1.5=512
+    # 换模型必须改这里并重建索引，否则维度不匹配会静默丢弃
+    vector-dimension: 1024
+    # RRF 融合参数（越大越偏向长列表，论文推荐 60）
+    rrf-k: 60
+    # 每路检索取前多少条
+    vector-top-k: 20
 
 spring:
   application:
