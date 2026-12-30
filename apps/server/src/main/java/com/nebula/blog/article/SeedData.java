@@ -34,6 +34,7 @@ import java.time.temporal.ChronoUnit;
  * @author nebula
  */
 @Component
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name="nebula.seed", havingValue="true", matchIfMissing=true)
 public class SeedData implements CommandLineRunner {
 
     private final ArticleRepository repository;

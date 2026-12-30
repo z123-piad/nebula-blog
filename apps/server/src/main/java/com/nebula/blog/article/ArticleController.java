@@ -123,10 +123,16 @@ public class ArticleController {
      * 更新文章。
      */
     @RequireAuth
+    @GetMapping("/me/articles/{slug}")
+    public ArticleResponse editable(@PathVariable String slug) {
+        return service.editable(slug, currentUserId(), isAdmin());
+    }
+
+    @RequireAuth
     @PutMapping("/articles/{slug}")
     public ArticleResponse update(@PathVariable String slug,
                                   @Valid @RequestBody ArticleRequest req) {
-        return service.update(slug, req);
+        return service.update(slug, req, currentUserId(), isAdmin());
     }
 
     /**

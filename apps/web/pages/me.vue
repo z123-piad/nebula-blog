@@ -191,7 +191,7 @@
           <ul class="me-articles">
             <li v-for="a in articles" :key="a.id" class="me-article">
               <div class="me-article-main">
-                <NuxtLink :to="`/article/${a.slug}`" class="me-article-title">
+                <NuxtLink :to="a.status === 'DRAFT' ? `/write?slug=${a.slug}` : `/article/${a.slug}`" class="me-article-title">
                   {{ a.title }}
                 </NuxtLink>
                 <div class="me-article-meta">
@@ -415,7 +415,7 @@ function gotoPage(page: number) {
 
 async function removeArticle(a: ArticleSummary) {
   const ok = window.confirm(
-    `确定删除《${a.title}》吗？\n\n删除会连同这篇文章的所有评论一起移除，且不可恢复。`
+    `确定删除《${a.title}》吗？\n\n文章会移入回收站，评论将保留，可联系管理员恢复。`
   )
   if (!ok) return
 

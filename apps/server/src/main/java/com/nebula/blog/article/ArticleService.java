@@ -140,14 +140,24 @@ public class ArticleService {
         return ArticleResponse.detailOf(saved);
     }
 
-    /**
-     * 更新文章。只允许改内容类字段，不改 id / 阅读量。
-     */
-    @Transactional
-    public ArticleResponse update(String slug, ArticleRequest req) {
+    private Article requireEditable(String slug, Long operatorId, boolean admin) {
         Article a = repository.findBySlug(slug)
                 .orElseThrow(() -> new ArticleNotFoundException(slug));
 
+        if (!admin && (operatorId == null || !operatorId.equals(a.getAuthorId()))) {
+            throw new ForbiddenException("只能编辑自己的文章");
+        }
+        return a;
+    }
+
+    @Transactional(readOnly = true)
+    public ArticleResponse editable(String slug, Long operatorId, boolean admin) {
+        return ArticleResponse.detailOf(requireEditable(slug, operatorId, admin));
+    }
+
+    @Transactional
+    public ArticleResponse update(String slug, ArticleRequest req, Long operatorId, boolean admin) {
+        Article a = requireEditable(slug, operatorId, admin);
         // 如果改了 slug，要校验新的 slug 没被占用
         String newSlug = ArticleRequest.normalizeSlug(req.slug());
         if (newSlug != null && !newSlug.isBlank() && !newSlug.equals(a.getSlug())) {

@@ -29,3 +29,8 @@ Thumbs.db
 .env
 .env.local
 __pycache__/
+
+# Local databases and H2 sidecars
+*.mv.db
+*.trace.db
+*.lock.db

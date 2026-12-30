@@ -5,7 +5,19 @@
       {{ isEditing ? `正在修改：/${editingSlug}` : '支持 Markdown 语法' }}
     </p>
 
-    <form class="editor" @submit.prevent="onSubmit">
+    <div v-if="loadingArticle" class="state">正在加载正文…</div>
+    <div v-else-if="isEditing && !originalSlug" class="alert error">{{errorMsg || '文章暂不可用'}} <NuxtLink to="/me">返回个人中心</NuxtLink></div>
+    <div v-if="recovery" class="recovery">
+      <strong>发现本机未提交的修改</strong>
+      <p>{{recovery.form.title || '未命名'}} · {{new Date(recovery.saved).toLocaleString('zh-CN')}} · {{recovery.form.content.length}} 字</p>
+      <p v-if="recovery.base !== serverVersion">服务器文章已更新，请先核对两个版本。</p>
+      <details><summary>预览本地正文</summary><pre>{{recovery.form.content}}</pre></details>
+      <button class="btn btn-primary" @click="recover">恢复本地修改</button>
+      <button class="btn" @click="discard">放弃本地副本</button>
+    </div>
+    <p v-if="storageWarning" role="alert">{{storageWarning}}</p>
+    <form v-if="ready" class="editor" @submit.prevent="onSubmit()">
+      <fieldset :disabled="submitting || !!recovery" style="border:0;padding:0;margin:0;min-width:0;display:grid;gap:16px">
       <!-- 标题 -->
       <label class="field">
         <span class="label">标题 *</span>
@@ -117,7 +129,7 @@
           }}
         </button>
         <button
-          v-if="!isEditing"
+          v-if="!isEditing || serverDraft"
           type="button"
           class="btn"
           :disabled="submitting"
@@ -125,13 +137,14 @@
         >
           仅存草稿
         </button>
-        <NuxtLink :to="isEditing ? `/admin/articles` : '/'" class="btn btn-ghost">
-          {{ isEditing ? '返回管理' : '取消' }}
+        <NuxtLink :to="isEditing ? backTo : '/'" class="btn btn-ghost">
+          {{ isEditing ? '返回列表' : '取消' }}
         </NuxtLink>
         <span v-if="draftSavedAt" class="muted small draft-hint">
-          草稿已本地保存 {{ draftSavedAt }}
+          本机副本 {{ draftSavedAt }}
         </span>
       </div>
+      </fieldset>
     </form>
   </div>
 </template>
@@ -144,7 +157,7 @@ useHead({ title: '写文章' })
 
 // 写文章需要登录。路由中间件在页面渲染前拦截，
 // 比在模板里 v-if 隐藏按钮更可靠 —— 直接改 URL 也进不来。
-definePageMeta({ middleware: 'auth' })
+definePageMeta({ middleware: 'auth', key: route => route.fullPath })
 
 const router = useRouter()
 const route = useRoute()
@@ -180,94 +193,102 @@ const errorMsg = ref('')
 const successMsg = ref('')
 const draftSavedAt = ref('')
 
-// 本地草稿自动保存：每 3 秒存一次，避免刷新丢失
-const DRAFT_KEY = 'nebula-draft'
-let draftTimer: ReturnType<typeof setInterval> | null = null
+const { user } = useAuth()
+const backTo = route.path.startsWith('/admin/') ? '/admin/articles' : '/me'
+const ready = ref(false)
+const serverDraft = ref(false)
+const serverVersion = ref('')
+const storageWarning = ref('')
+const categories = ref<import('~/types/category').Category[]>([])
+type Draft = { form: typeof form, base: string, saved: number }
+const recovery = ref<Draft | null>(null)
+let key = ''
+let baseline = ''
+let stored: string | null = null
+let timer: ReturnType<typeof setTimeout> | undefined
+let closed = false
 
-function saveDraftLocal() {
-  if (!import.meta.client) return
-  // 编辑模式不自动存本地草稿：表单内容来自服务器，
-  // 存了反而可能在下次新建时被误恢复
-  if (isEditing.value) return
-  const hasContent = form.title || form.content
-  if (!hasContent) return
-  localStorage.setItem(DRAFT_KEY, JSON.stringify(form))
-  draftSavedAt.value = new Date().toLocaleTimeString('zh-CN')
-}
-
-function restoreDraft() {
-  if (!import.meta.client) return
-  const raw = localStorage.getItem(DRAFT_KEY)
-  if (!raw) return
+// Freeze the account and route for this editor instance, including during navigation.
+function saveLocal() {
+  clearTimeout(timer)
+  if (!key || !ready.value || recovery.value || closed) return
   try {
-    const saved = JSON.parse(raw)
-    // 只在当前表单为空时恢复，避免覆盖正在写的内容
-    if (!form.title && !form.content && (saved.title || saved.content)) {
-      Object.assign(form, saved)
-      draftSavedAt.value = '（已恢复）'
+    if (localStorage.getItem(key) !== stored) {
+      storageWarning.value = '另一页面已改变本地副本，自动保存已暂停。请复制正文后再刷新。'
+      return
     }
-  } catch {
-    // 损坏的草稿直接丢弃
-    localStorage.removeItem(DRAFT_KEY)
-  }
-}
-
-const categories=ref<import('~/types/category').Category[]>([])
-onMounted(async () => {
-  categoriesApi.list().then(rows=>{categories.value=rows}).catch(()=>{errorMsg.value='分类加载失败'})
-  // 编辑模式：先拉文章，填表单；新写模式：恢复本地草稿
-  if (isEditing.value) {
-    await loadForEdit()
-  } else {
-    restoreDraft()
-  }
-  draftTimer = setInterval(saveDraftLocal, 3000)
-})
-
-/**
- * 拉取要编辑的文章。
- *
- * <p>草稿也要能编辑 —— 走 admin 接口（它返回正文），
- * 而不是前台的 /api/articles/{slug}（只返回已发布的）。
- * 普通用户编辑自己的草稿时没有 admin 权限，会 403，
- * 所以先试 admin，失败再回退前台接口（只适用于已发布文章）。
- */
-async function loadForEdit() {
-  loadingArticle.value = true
-  errorMsg.value = ''
-  try {
-    let detail
-    try {
-      detail = await adminArticlesApi.detail(editingSlug.value)
-    } catch {
-      // 非管理员：退回前台接口（只能拿到已发布的）
-      detail = await articlesApi.detail(editingSlug.value)
+    if (JSON.stringify(form) === baseline) {
+      if (stored) localStorage.removeItem(key)
+      stored = null
+      draftSavedAt.value = ''
+      return
     }
-    originalSlug.value = detail.slug
-    form.title = detail.title
-    form.slug = detail.slug
-    form.summary = detail.summary ?? ''
-    form.tags = (detail.tags ?? []).join(',')
-    form.content = detail.content ?? ''
-    form.categoryId = detail.categoryId
-    form.status = detail.status
-    clearDraft()
-  } catch (e) {
-    errorMsg.value = e instanceof Error ? e.message : '加载文章失败'
-  } finally {
-    loadingArticle.value = false
-  }
+    const saved = Date.now()
+    const raw = JSON.stringify({ form, base: serverVersion.value, saved })
+    localStorage.setItem(key, raw)
+    stored = raw
+    draftSavedAt.value = new Date(saved).toLocaleTimeString('zh-CN')
+    storageWarning.value = ''
+  } catch { storageWarning.value = '无法在此浏览器保存副本，请及时保存到服务器。' }
 }
-
-onBeforeUnmount(() => {
-  if (draftTimer) clearInterval(draftTimer)
-})
-
+watch(form, () => {
+  if (!ready.value || recovery.value || closed) return
+  clearTimeout(timer)
+  timer = setTimeout(saveLocal, 600)
+}, { flush: 'sync' })
+function recover() {
+  if (!recovery.value) return
+  Object.assign(form, recovery.value.form)
+  if (isEditing.value) form.slug = originalSlug.value
+  recovery.value = null
+  saveLocal()
+}
+function discard() {
+  if (!confirm('确定放弃本机未提交的修改？服务器上的文章不会改变。')) return
+  recovery.value = null
+  saveLocal()
+}
 function clearDraft() {
-  if (!import.meta.client) return
-  localStorage.removeItem(DRAFT_KEY)
+  clearTimeout(timer)
+  closed = true
+  try { if (key && localStorage.getItem(key) === stored) localStorage.removeItem(key) } catch { /* Storage disabled */ }
   draftSavedAt.value = ''
 }
+onMounted(async () => {
+  const account = user.value
+  if (!account) { errorMsg.value = '请重新登录'; return }
+  key = `nebula-draft:v2:${account.id}:${account.username}:${isEditing.value?'article:'+editingSlug.value:'new'}`
+  categoriesApi.list().then(rows => { categories.value = rows }).catch(() => { errorMsg.value = '分类加载失败' })
+  if (isEditing.value) {
+    loadingArticle.value = true
+    try {
+      const detail = await request<import('~/types/article').ArticleDetail>(`/api/me/articles/${encodeURIComponent(editingSlug.value)}`)
+      if (closed) return
+      originalSlug.value = detail.slug
+      serverVersion.value = detail.updatedAt
+      serverDraft.value = detail.status === 'DRAFT'
+      Object.assign(form, { title: detail.title, slug: detail.slug, summary: detail.summary ?? '',
+        tags: detail.tags.join(','), content: detail.content, categoryId: detail.categoryId, status: detail.status })
+    } catch (e) { errorMsg.value = e instanceof Error ? e.message : '加载文章失败'; return }
+    finally { loadingArticle.value = false }
+  }
+  baseline = JSON.stringify(form)
+  try {
+    stored = localStorage.getItem(key)
+    if (stored) {
+      const copy: Draft = JSON.parse(stored)
+      if (typeof copy.form?.content !== 'string' || typeof copy.form.title !== 'string') throw Error()
+      recovery.value = copy
+    }
+  } catch { storageWarning.value = '无法读取本地副本，请检查浏览器存储。' }
+  ready.value = true
+  window.addEventListener('pagehide', saveLocal)
+})
+onBeforeUnmount(() => {
+  saveLocal()
+  closed = true
+  window.removeEventListener('pagehide', saveLocal)
+})
 
 const previewHtml = computed(() =>
   form.content ? renderMarkdown(form.content) : '<span class="muted">开始输入后这里会显示预览</span>'
@@ -284,7 +305,8 @@ function generateSlug() {
   form.slug = fromTitle || `post-${Date.now()}`
 }
 
-async function onSubmit() {
+async function onSubmit(draftOnly = false) {
+  if (!ready.value || recovery.value || submitting.value) return
   errorMsg.value = ''
   successMsg.value = ''
 
@@ -306,25 +328,26 @@ async function onSubmit() {
   submitting.value = true
   try {
     const payload = buildPayload()
+    if (draftOnly) payload.status = 'DRAFT'
 
-    // 编辑模式：用原始 slug 定位，PUT 更新
-    if (isEditing.value) {
-      const updated = await articlesApi.update(originalSlug.value, payload)
-      successMsg.value = '已保存，正在跳转…'
-      originalSlug.value = updated.slug
-      await router.push(updated.status==='DRAFT'?'/admin/articles':`/article/${updated.slug}`)
+    const saved = isEditing.value
+      ? await articlesApi.update(originalSlug.value, payload)
+      : await articlesApi.create(payload)
+    clearDraft()
+    if (draftOnly) {
+      if (!isEditing.value) {
+        await router.replace({path: route.path, query: {slug: saved.slug}})
+      } else {
+        form.status = 'DRAFT'
+        baseline = JSON.stringify(form)
+        serverVersion.value = saved.updatedAt
+        stored = null
+        closed = false
+        successMsg.value = '服务器草稿已更新'
+      }
       return
     }
-
-    const created = await articlesApi.create(payload)
-    clearDraft()
-
-    // 发布成功后跳到详情页，草稿则回列表
-    if (form.status === 'PUBLISHED') {
-      await router.push(`/article/${created.slug}`)
-    } else {
-      await router.push('/')
-    }
+    await router.push(saved.status === 'DRAFT' ? backTo : `/article/${saved.slug}`)
   } catch (e) {
     errorMsg.value = e instanceof Error ? e.message : '提交失败'
   } finally {
@@ -332,29 +355,7 @@ async function onSubmit() {
   }
 }
 
-/** 仅存草稿：不跳转，留在当前页给用户继续写 */
-async function saveDraft() {
-  errorMsg.value = ''
-  successMsg.value = ''
-
-  if (!form.title.trim() && !form.content.trim()) {
-    errorMsg.value = '标题和正文至少填一个'
-    return
-  }
-
-  submitting.value = true
-  try {
-    // 草稿状态强制写成 DRAFT，忽略下拉框的选择
-    const payload = { ...buildPayload(), status: 'DRAFT' as const }
-    const created = await articlesApi.create(payload)
-    clearDraft()
-    successMsg.value = `草稿已保存（slug: ${created.slug}）`
-  } catch (e) {
-    errorMsg.value = e instanceof Error ? e.message : '保存失败'
-  } finally {
-    submitting.value = false
-  }
-}
+function saveDraft() { return onSubmit(true) }
 
 function buildPayload() {
   return {
@@ -377,3 +378,10 @@ function generateSlugFallback(): string {
   return t || `post-${Date.now()}`
 }
 </script>
+
+<style scoped>
+.recovery { padding: 16px; border: 1px solid var(--color-border); border-radius: 12px; margin-bottom: 16px; background: var(--color-surface); }
+.recovery details { margin: 10px 0; }
+.recovery pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 240px; overflow: auto; }
+.recovery button { margin: 4px; }
+</style>

@@ -1,0 +1,11 @@
+# Run against an explicitly provisioned database; never silently start an empty site.
+spring:
+  datasource:
+    url: jdbc:h2:file:${NEBULA_DB_PATH};MODE=MySQL;IFEXISTS=TRUE
+  h2:
+    console:
+      enabled: false
+nebula:
+  seed: false
+  backup:
+    directory: ${NEBULA_BACKUP_DIR}
