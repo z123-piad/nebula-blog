@@ -16,6 +16,8 @@ export interface ArticleSummary {
   summary: string | null
   tags: string[]
   status: ArticleStatus
+  /** 作者用户 id，无主文章（M2 之前的历史数据）为 null */
+  authorId: number | null
   viewCount: number
   createdAt: string
   updatedAt: string

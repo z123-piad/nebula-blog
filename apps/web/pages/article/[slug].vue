@@ -78,6 +78,9 @@
           </div>
         </nav>
 
+        <!-- 评论区 -->
+        <CommentSection :slug="article.slug" />
+
         <footer class="detail-footer">
           <NuxtLink to="/" class="btn btn-ghost">← 返回首页</NuxtLink>
         </footer>

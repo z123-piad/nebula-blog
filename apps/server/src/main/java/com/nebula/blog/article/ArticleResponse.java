@@ -17,6 +17,7 @@ import java.util.List;
  * @param content     正文（列表接口不返回，详情接口返回）
  * @param tags        标签数组（实体里是逗号分隔字符串，这里拆开）
  * @param status      状态
+ * @param authorId    作者用户 id（无主文章为 null）
  * @param viewCount   阅读量
  * @param createdAt   创建时间
  * @param updatedAt   更新时间
@@ -31,6 +32,7 @@ public record ArticleResponse(
         String content,
         List<String> tags,
         Article.Status status,
+        Long authorId,
         Long viewCount,
         Instant createdAt,
         Instant updatedAt,
@@ -54,8 +56,8 @@ public record ArticleResponse(
     private static ArticleResponse base(Article a, String content) {
         return new ArticleResponse(
                 a.getId(), a.getSlug(), a.getTitle(), a.getSummary(),
-                content, splitTags(a.getTags()), a.getStatus(), a.getViewCount(),
-                a.getCreatedAt(), a.getUpdatedAt(), a.getPublishedAt()
+                content, splitTags(a.getTags()), a.getStatus(), a.getAuthorId(),
+                a.getViewCount(), a.getCreatedAt(), a.getUpdatedAt(), a.getPublishedAt()
         );
     }
 

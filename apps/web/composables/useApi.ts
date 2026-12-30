@@ -25,6 +25,7 @@ import type {
   LoginPayload,
   RegisterPayload
 } from '~/types/auth'
+import type { CommentItem, CommentPayload } from '~/types/comment'
 
 /** 后端地址，来自 nuxt.config.ts 的 runtimeConfig */
 function apiBase(): string {

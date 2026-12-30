@@ -2,6 +2,7 @@ package com.nebula.blog.user;
 
 import com.nebula.blog.article.ArticleRepository;
 import com.nebula.blog.auth.UserResponse;
+import com.nebula.blog.comment.CommentRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -37,11 +38,14 @@ public class AdminUserService {
 
     private final UserRepository userRepository;
     private final ArticleRepository articleRepository;
+    private final CommentRepository commentRepository;
 
     public AdminUserService(UserRepository userRepository,
-                            ArticleRepository articleRepository) {
+                            ArticleRepository articleRepository,
+                            CommentRepository commentRepository) {
         this.userRepository = userRepository;
         this.articleRepository = articleRepository;
+        this.commentRepository = commentRepository;
     }
 
     /** 分页列出所有用户（管理员用） */
@@ -124,6 +128,15 @@ public class AdminUserService {
             throw new IllegalStateException(
                     "该用户还有 " + ownArticles + " 篇文章，不能直接删除。"
                     + "请先转移或删除这些文章。");
+        }
+
+        // 评论同理：删了用户，他的评论会指向一个不存在的 authorId，
+        // 前端显示「未知用户」。要么先删评论，要么先转移。
+        long ownComments = commentRepository.countByAuthorId(id);
+        if (ownComments > 0) {
+            throw new IllegalStateException(
+                    "该用户还有 " + ownComments + " 条评论，不能直接删除。"
+                    + "请先删除这些评论。");
         }
 
         userRepository.delete(user);

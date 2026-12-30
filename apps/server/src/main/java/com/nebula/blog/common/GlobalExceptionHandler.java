@@ -4,6 +4,7 @@ import com.nebula.blog.article.ArticleNotFoundException;
 import com.nebula.blog.article.SlugConflictException;
 import com.nebula.blog.auth.AuthException;
 import com.nebula.blog.auth.ForbiddenException;
+import com.nebula.blog.comment.CommentNotFoundException;
 import com.nebula.blog.user.DuplicateUserException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -85,6 +86,13 @@ public class GlobalExceptionHandler {
     /** 资源不存在 → 404 */
     @ExceptionHandler(ArticleNotFoundException.class)
     public ResponseEntity<Map<String, Object>> handleNotFound(ArticleNotFoundException e) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(errorBody(404, "Not Found", e.getMessage()));
+    }
+
+    /** 评论不存在 → 404 */
+    @ExceptionHandler(CommentNotFoundException.class)
+    public ResponseEntity<Map<String, Object>> handleCommentNotFound(CommentNotFoundException e) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(errorBody(404, "Not Found", e.getMessage()));
     }

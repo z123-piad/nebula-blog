@@ -1,6 +1,7 @@
 package com.nebula.blog.article;
 
 import com.nebula.blog.auth.ForbiddenException;
+import com.nebula.blog.comment.CommentRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -21,8 +22,21 @@ public class ArticleService {
 
     private final ArticleRepository repository;
 
-    public ArticleService(ArticleRepository repository) {
+    /**
+     * 评论仓储 —— 只为删文章时清掉评论。
+     *
+     * <p>为什么直接注入 Repository 而不是 {@code CommentService}：
+     * 删文章的事务边界在 {@code ArticleService.delete} 里，
+     * 如果调 {@code CommentService.deleteByAuthor} 之类的方法，
+     * 就变成「service 调 service」，而且那个方法的语义是按作者删，
+     * 不是按文章删。直接操作仓储更直白，也避免自调用导致
+     * {@code @Transactional} 失效的问题。
+     */
+    private final CommentRepository commentRepository;
+
+    public ArticleService(ArticleRepository repository, CommentRepository commentRepository) {
         this.repository = repository;
+        this.commentRepository = commentRepository;
     }
 
     /**
@@ -135,6 +149,11 @@ public class ArticleService {
         if (!isOwner && !isAdmin) {
             throw new ForbiddenException("只能删除自己的文章");
         }
+
+        // 清掉这篇文章的所有评论（主评论 + 回复）。
+        // 不清的话评论会变成孤儿 —— articleId 指向不存在的文章，
+        // 前端按 slug 查评论时永远查不到，但数据还在库里。
+        commentRepository.deleteByArticleId(a.getId());
 
         repository.delete(a);
     }

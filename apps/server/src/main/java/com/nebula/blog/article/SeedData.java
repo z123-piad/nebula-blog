@@ -1,5 +1,8 @@
 package com.nebula.blog.article;
 
+import com.nebula.blog.auth.PasswordHasher;
+import com.nebula.blog.user.User;
+import com.nebula.blog.user.UserRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
@@ -9,8 +12,19 @@ import java.time.temporal.ChronoUnit;
 /**
  * 种子数据。
  *
- * <p>首次启动时插入几篇示例文章，这样前端页面不会是空的。
- * 已有数据时跳过（用 slug 判断），保证重启不会重复插入。
+ * <p>首次启动时插入测试账号和几篇示例文章，这样前端页面不会是空的。
+ * 已有数据时跳过，保证重启不会重复插入。
+ *
+ * <h3>为什么要造用户</h3>
+ *
+ * <p>H2 是内存库，每次重启数据清空。而示例文章需要真实作者
+ * （{@code authorId} 非 null），才能测「文章作者删自己文章下的评论」
+ * 这条权限路径 —— M2 之前的文章全是无主的，测不到。
+ *
+ * <h3>为什么第一个注册的用户是管理员</h3>
+ *
+ * <p>真实部署时第一个用户由管理员自己注册（{@code AuthService} 里
+ * {@code count()==0} 就设 ADMIN）。这里种一个 admin 只是本地开发方便。
  *
  * @author nebula
  */
@@ -18,18 +32,23 @@ import java.time.temporal.ChronoUnit;
 public class SeedData implements CommandLineRunner {
 
     private final ArticleRepository repository;
+    private final UserRepository userRepository;
 
-    public SeedData(ArticleRepository repository) {
+    public SeedData(ArticleRepository repository, UserRepository userRepository) {
         this.repository = repository;
+        this.userRepository = userRepository;
     }
 
     @Override
     public void run(String... args) {
+        seedUsers();
+
         if (repository.count() > 0) {
             return; // 已有数据，跳过
         }
 
-        save("hello-nebula-blog",
+        saveWithAuthor(adminId,
+                "hello-nebula-blog",
                 "你好，Nebula Blog",
                 "这是这个博客的第一篇文章。它不是用现成的博客系统搭的，而是从零开始写的。",
                 """
@@ -59,7 +78,8 @@ public class SeedData implements CommandLineRunner {
                 "nuxt,spring-boot,架构",
                 14);
 
-        save("java-25-what-is-new",
+        saveWithAuthor(aliceId,
+                "java-25-what-is-new",
                 "Java 25 有什么新东西",
                 "Java 25 是最新的 LTS 版本。这篇记录一下我在升级过程中实际用到的变化。",
                 """
@@ -96,7 +116,8 @@ public class SeedData implements CommandLineRunner {
                 "java,jdk,新特性",
                 10);
 
-        save("why-modular-monolith",
+        saveWithAuthor(null,
+                "why-modular-monolith",
                 "为什么先做模块化单体，不做微服务",
                 "2 核 2G 的服务器跑微服务是自讨苦吃。模块化单体是更现实的起点。",
                 """
@@ -134,7 +155,8 @@ public class SeedData implements CommandLineRunner {
                 "架构,spring-modulith,微服务",
                 8);
 
-        save("spring-boot-35-running-notes",
+        saveWithAuthor(bobId,
+                "spring-boot-35-running-notes",
                 "Spring Boot 3.5 升级笔记",
                 "从 3.2 升到 3.5 的过程中踩到的坑，记下来给以后的自己看。",
                 """
@@ -172,9 +194,53 @@ public class SeedData implements CommandLineRunner {
         System.out.println("[SeedData] 已插入 4 篇示例文章");
     }
 
+    /** 种子用户 id，示例文章的作者用 */
+    private Long adminId;
+    private Long aliceId;
+    private Long bobId;
+
+    /**
+     * 造三个测试账号（H2 内存库每次重启都要重造）。
+     *
+     * <p>密码走 BCrypt 和生产一致 —— 不因为是种子数据就存明文，
+     * 免得哪天拿这段代码去生产。
+     */
+    private void seedUsers() {
+        if (userRepository.count() > 0) {
+            // 已有用户（比如手动注册过），把 id 找出来给文章用
+            userRepository.findByUsername("admin").ifPresent(u -> adminId = u.getId());
+            userRepository.findByUsername("alice").ifPresent(u -> aliceId = u.getId());
+            userRepository.findByUsername("bob").ifPresent(u -> bobId = u.getId());
+            return;
+        }
+
+        PasswordHasher hasher = new PasswordHasher();
+
+        User admin = new User("admin", hasher.hash("Admin123456"), "站长");
+        admin.setRole(User.Role.ADMIN);
+        User alice = new User("alice", hasher.hash("Alice123456"), "爱丽丝");
+        User bob = new User("bob", hasher.hash("Bob123456"), "鲍勃");
+
+        adminId = userRepository.save(admin).getId();
+        aliceId = userRepository.save(alice).getId();
+        bobId = userRepository.save(bob).getId();
+
+        System.out.println("[SeedData] 已插入 3 个测试账号 "
+                + "(admin/Admin123456, alice/Alice123456, bob/Bob123456)");
+    }
+
+    /** 无作者的示例文章（authorId 为 null，测「无主文章」路径） */
     private void save(String slug, String title, String summary,
                       String content, String tags, int daysAgo) {
+        saveWithAuthor(null, slug, title, summary, content, tags, daysAgo);
+    }
+
+    /** 指定作者的示例文章 */
+    private void saveWithAuthor(Long authorId, String slug, String title,
+                                String summary, String content, String tags,
+                                int daysAgo) {
         Article a = new Article();
+        a.setAuthorId(authorId);
         a.setSlug(slug);
         a.setTitle(title);
         a.setSummary(summary);
