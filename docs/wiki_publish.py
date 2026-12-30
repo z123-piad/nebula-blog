@@ -142,6 +142,55 @@ def write_doc(doc_id, md):
     return True
 
 
+def clear_doc(doc_id):
+    """删除文档里的所有块，为 update 做准备。"""
+    # 先列出所有顶层块
+    r = _req(f'{API}/docx/v1/documents/{doc_id}/blocks/{doc_id}/children?page_size=500',
+             {}, T)
+    if r.get('code') != 0:
+        print(f'  列块失败: {r}')
+        return False
+    items = r.get('data', {}).get('items', [])
+    block_ids = [b['block_id'] for b in items]
+    if not block_ids:
+        return True
+    # 批量删除：用 start_index/end_index（块在父节点中的位置）
+    # 每次删 50 个，删完后后面的块会前移，所以每次都从 0 开始删
+    total = len(block_ids)
+    deleted = 0
+    while deleted < total:
+        count = min(50, total - deleted)
+        r = _req(f'{API}/docx/v1/documents/{doc_id}/blocks/{doc_id}/children/batch_delete',
+                 {'start_index': 0, 'end_index': count}, T, method='DELETE')
+        if r.get('code') != 0:
+            print(f'  删除失败: {r}')
+            return False
+        deleted += count
+    print(f'  已清空 {total} 块')
+    return True
+    print(f'  已清空 {len(block_ids)} 块')
+    return True
+
+
+def update(md_path):
+    """更新已发布的文档：清空旧内容，写入新内容。"""
+    title = os.path.basename(md_path).replace('.md', '')
+    md = open(md_path).read()
+    nodes = load_nodes()
+    if title not in nodes['kids']:
+        print(f'未发布过: {title}，请先 publish')
+        return None
+    n = nodes['kids'][title]
+    if not clear_doc(n['obj_token']):
+        print(f'❌ {title} 清空失败')
+        return n
+    if write_doc(n['obj_token'], md):
+        print(f'✅ 已更新 {title}\n   {n["url"]}')
+    else:
+        print(f'❌ {title} 写入失败')
+    return n
+
+
 def publish(md_path, parent=''):
     title = os.path.basename(md_path).replace('.md', '')
     md = open(md_path).read()
@@ -171,5 +220,8 @@ if __name__ == '__main__':
         if '--parent' in sys.argv:
             parent = sys.argv[sys.argv.index('--parent') + 1]
         publish(md_path, parent)
+    elif cmd == 'update':
+        md_path = sys.argv[2]
+        update(md_path)
     else:
         print(__doc__)
