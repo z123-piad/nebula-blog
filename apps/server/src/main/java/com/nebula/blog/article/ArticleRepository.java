@@ -29,8 +29,12 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
     @Query("SELECT a FROM Article a WHERE a.slug = :slug AND a.deletedAt IS NULL")
     Optional<Article> findBySlug(@Param("slug") String slug);
 
-    /** slug 是否已存在（创建前校验；排除回收站，回收站里的 slug 可复用） */
-    boolean existsBySlugAndDeletedAtIsNull(String slug);
+    /** slug 是否已存在（包含回收站，在永久删除前保留原地址） */
+    boolean existsBySlug(String slug);
+
+    Page<Article> findByDeletedAtIsNull(Pageable pageable);
+    long countByDeletedAtIsNull();
+    java.util.List<Article> findByStatusAndDeletedAtIsNull(Article.Status status);
 
     /**
      * 分页查询已发布的文章。
@@ -96,7 +100,7 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
      * 某个用户的文章数，用于删除前的提示。
      */
     /** 某个用户的文章数（删除前提示；排除回收站） */
-    long countByAuthorIdAndDeletedAtIsNull(Long authorId);
+    long countByAuthorId(Long authorId);
 
     /**
      * 某分类下的文章数，用于删除分类前的校验。
@@ -111,7 +115,7 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
      *
      * <p>查全部状态而不只是已发布 —— 草稿也算「挂在分类下」。
      */
-    long countByCategoryIdAndDeletedAtIsNull(Long categoryId);
+    long countByCategoryId(Long categoryId);
 
     /**
      * 按作者 id 分页查询（个人中心的「我的文章」用）。
@@ -145,7 +149,7 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
     /**
      * 按状态分页查询（管理后台用，含草稿）。
      *
-     * <p>和 {@code searchPublished} 的区别：不过滤状态、按 updatedAt 排序。
+     * <p>和 {@code searchPublished} 的区别：按指定状态过滤，排序由调用方提供。
      * 草稿的 publishedAt 是 null，按它排序会乱，所以管理端用 updatedAt。
      *
      * @param status   文章状态
@@ -153,7 +157,7 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
      */
     /** 按状态分页查询（管理后台用，含草稿；排除回收站） */
     @Query("SELECT a FROM Article a WHERE a.status = :status "
-            + "AND a.deletedAt IS NULL ORDER BY a.updatedAt DESC")
+            + "AND a.deletedAt IS NULL")
     Page<Article> findByStatus(@Param("status") Article.Status status, Pageable pageable);
 
     /**
@@ -189,8 +193,6 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
             + "ORDER BY a.deletedAt DESC")
     Page<Article> findDeleted(Pageable pageable);
 
-    /** 回收站里是否还有这个 slug（恢复时校验唯一性） */
-    boolean existsBySlugAndDeletedAtIsNotNull(String slug);
 
     /** 按 slug 查询回收站中的文章，供恢复和永久删除使用 */
     @Query("SELECT a FROM Article a WHERE a.slug = :slug AND a.deletedAt IS NOT NULL")

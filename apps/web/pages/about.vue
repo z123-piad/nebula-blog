@@ -8,6 +8,11 @@
     </section>
 
     <section class="card">
+      <h2>安装到手机或桌面</h2>
+      <p>请通过 HTTPS 打开本站。安卓 Chrome 可在菜单中选择「安装应用」，iPhone 或 iPad 可在 Safari 的分享菜单中选择「添加到主屏幕」。电脑上的 Chrome 和 Edge 可使用地址栏的安装按钮。</p>
+      <p class="muted">阅读和写作需要联网。断网时重新打开应用，会显示重试入口。</p>
+    </section>
+    <section class="card">
       <h2>这个博客是什么</h2>
       <p>
         一个用最新技术栈<strong>从零搭建</strong>的个人博客。
@@ -56,7 +61,7 @@
         <li class="done">✅ 两级评论 + 管理端审核</li>
         <li class="done">✅ 混合检索（ES 全文 + 向量语义）</li>
         <li class="done">✅ 看板 / 文章管理 / 评论管理 / 个人中心</li>
-        <li class="todo">⬜ 多端适配（桌面 / 移动）</li>
+        <li class="done">手机与桌面浏览器可安装 PWA，支持离线提示</li>
       </ul>
     </section>
   </div>

@@ -43,7 +43,7 @@ public class AdminTrashController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         return repository.findDeleted(
-                PageRequest.of(page, Math.min(size, 50), Sort.by(Sort.Direction.DESC, "deletedAt")))
+                PageRequest.of(Math.max(0, page), Math.max(1, Math.min(size, 50)), Sort.by(Sort.Direction.DESC, "id")))
                 .map(ArticleResponse::summaryOf);
     }
 

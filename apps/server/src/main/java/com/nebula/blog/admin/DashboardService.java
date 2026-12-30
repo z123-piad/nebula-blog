@@ -75,10 +75,10 @@ public class DashboardService {
     @Transactional(readOnly = true)
     public DashboardResponse build() {
         long userCount = userRepository.count();
-        long articleCount = articleRepository.count();
+        long articleCount = articleRepository.countByDeletedAtIsNull();
         long publishedCount = articleRepository.countByStatusAndDeletedAtIsNull(Article.Status.PUBLISHED);
         long draftCount = articleCount - publishedCount;
-        long commentCount = commentRepository.count();
+        long commentCount = commentRepository.countActiveComments();
         long viewCount = articleRepository.sumViewCount() == null ? 0L : articleRepository.sumViewCount();
 
         List<TopArticle> topArticles = loadTopArticles();
@@ -98,7 +98,7 @@ public class DashboardService {
 
     /** 阅读量最高的已发布文章 */
     private List<TopArticle> loadTopArticles() {
-        List<Article> list = articleRepository.findAll(
+        List<Article> list = articleRepository.findByStatus(Article.Status.PUBLISHED,
                 PageRequest.of(0, TOP_ARTICLES, Sort.by(Sort.Direction.DESC, "viewCount")))
                 .getContent();
 
@@ -113,7 +113,7 @@ public class DashboardService {
 
     /** 最新的评论（连带所属文章标题，避免前端再查一次） */
     private List<RecentComment> loadRecentComments() {
-        List<Comment> list = commentRepository.findAll(
+        List<Comment> list = commentRepository.findActiveComments(
                 PageRequest.of(0, RECENT_COMMENTS, Sort.by(Sort.Direction.DESC, "createdAt")))
                 .getContent();
 
@@ -147,7 +147,7 @@ public class DashboardService {
      * 真到几万篇再改成关联表或 ES 聚合。
      */
     private List<TagCount> loadTagCloud() {
-        List<Article> all = articleRepository.findAll();
+        List<Article> all = articleRepository.findByStatusAndDeletedAtIsNull(Article.Status.PUBLISHED);
         Map<String, Long> counter = new LinkedHashMap<>();
 
         for (Article a : all) {

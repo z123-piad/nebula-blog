@@ -4,7 +4,8 @@
       <div class="container">
         <NuxtLink to="/" class="logo">🌌 Nebula Blog</NuxtLink>
 
-        <nav class="nav">
+        <button class="btn menu-toggle" aria-controls="site-nav" :aria-expanded="open" @click="open = !open">{{ open ? '收起' : '菜单 ☰' }}</button>
+        <nav id="site-nav" class="nav" :class="{ expanded: open }" @keydown.esc="open = false">
           <NuxtLink to="/">首页</NuxtLink>
           <NuxtLink to="/archive">归档</NuxtLink>
           <NuxtLink to="/categories">分类</NuxtLink>
@@ -58,6 +59,9 @@
 </template>
 
 <script setup lang="ts">
+const open = ref(false)
+const route = useRoute()
+watch(() => route.fullPath, () => { open.value = false })
 const year = new Date().getFullYear()
 const { theme, toggle } = useTheme()
 const { isLoggedIn, isAdmin, user, logout } = useAuth()
@@ -66,3 +70,14 @@ async function onLogout() {
   await logout()
 }
 </script>
+
+<style scoped>
+.menu-toggle { display: none; }
+@media (max-width: 980px) {
+  .header .container { flex-flow: row wrap; height: auto; padding-block: 10px; gap: 10px; }
+  .menu-toggle { display: block; margin-left: auto; }
+  .nav { display: none; }
+  .nav.expanded { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; gap: 6px; max-height: 65vh; overflow-y: auto; }
+  .nav a, .nav button { padding: 10px; min-height: 44px; text-align: center; overflow-wrap: anywhere; }
+}
+</style>

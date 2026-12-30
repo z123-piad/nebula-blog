@@ -339,20 +339,14 @@ export const adminArticlesApi = {
     request<ArticleDetail>(
       `/api/admin/articles/${encodeURIComponent(slug)}`
     ),
-  /** 删除文章（管理端，会连带删评论和搜索索引） */
+  /** 移入回收站，保留评论 */
   remove: (slug: string) =>
     request<void>(`/api/admin/articles/${encodeURIComponent(slug)}`, {
       method: 'DELETE'
     })
 }
 
-/**
- * 管理后台 API —— 评论管理。
- *
- * <p>删除评论复用前台的 CommentController（{@link commentApi.remove}），
- * 那里已经做了「作者本人或管理员才能删」的校验，
- * 不重复实现一遍。
- */
+/** 管理后台回收站 */
 export const adminTrashApi = {
   /** 回收站文章，按删除时间倒序分页 */
   list: (page = 0, size = 20) =>

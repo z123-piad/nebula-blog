@@ -44,7 +44,7 @@ public interface CategoryRepository extends JpaRepository<Category, Long> {
      * @return 已发布文章数
      */
     @Query("SELECT COUNT(a) FROM Article a "
-            + "WHERE a.categoryId = :categoryId AND a.status = :status")
+            + "WHERE a.categoryId = :categoryId AND a.deletedAt IS NULL AND a.status = :status")
     long countPublishedByCategoryId(@Param("categoryId") Long categoryId,
                                     @Param("status") Article.Status status);
 
@@ -54,7 +54,7 @@ public interface CategoryRepository extends JpaRepository<Category, Long> {
      * @return {@code [categoryId, count]} 二元组列表
      */
     @Query("SELECT a.categoryId, COUNT(a) FROM Article a "
-            + "WHERE a.categoryId IS NOT NULL AND a.status = :status "
+            + "WHERE a.categoryId IS NOT NULL AND a.deletedAt IS NULL AND a.status = :status "
             + "GROUP BY a.categoryId")
     List<Object[]> countPublishedGroupByCategoryId(@Param("status") Article.Status status);
 }

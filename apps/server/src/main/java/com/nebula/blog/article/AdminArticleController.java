@@ -65,7 +65,7 @@ public class AdminArticleController {
         PageRequest pageable = PageRequest.of(safePage, safeSize, sort);
 
         if (status == null) {
-            return repository.findAll(pageable).map(ArticleResponse::summaryOf);
+            return repository.findByDeletedAtIsNull(pageable).map(ArticleResponse::summaryOf);
         }
         return repository.findByStatus(status, pageable).map(ArticleResponse::summaryOf);
     }

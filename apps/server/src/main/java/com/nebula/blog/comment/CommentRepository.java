@@ -19,6 +19,11 @@ import java.util.List;
  */
 @Repository
 public interface CommentRepository extends JpaRepository<Comment, Long> {
+    @Query("SELECT c FROM Comment c WHERE c.articleId IN (SELECT a.id FROM Article a WHERE a.deletedAt IS NULL)")
+    Page<Comment> findActiveComments(Pageable pageable);
+
+    @Query("SELECT COUNT(c) FROM Comment c WHERE c.articleId IN (SELECT a.id FROM Article a WHERE a.deletedAt IS NULL)")
+    long countActiveComments();
 
     /**
      * 某文章的所有主评论（parentId 为 null），按时间正序。

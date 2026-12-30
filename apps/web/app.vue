@@ -25,6 +25,9 @@ const { restore, refresh } = useAuth()
  * 两个分开是为了首屏不用等网络请求。
  */
 onMounted(async () => {
+  if (!import.meta.dev && window.isSecureContext && 'serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(() => console.warn('离线提示页暂不可用'))
+  }
   restore()
   if (import.meta.client) {
     await refresh()

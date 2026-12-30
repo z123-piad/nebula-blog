@@ -119,7 +119,7 @@ public class ArticleService {
         if (slug == null || slug.isBlank()) {
             throw new IllegalArgumentException("slug 规范化后为空");
         }
-        if (repository.existsBySlugAndDeletedAtIsNull(slug)) {
+        if (repository.existsBySlug(slug)) {
             throw new SlugConflictException(slug);
         }
 
@@ -151,7 +151,7 @@ public class ArticleService {
         // 如果改了 slug，要校验新的 slug 没被占用
         String newSlug = ArticleRequest.normalizeSlug(req.slug());
         if (newSlug != null && !newSlug.isBlank() && !newSlug.equals(a.getSlug())) {
-            if (repository.existsBySlugAndDeletedAtIsNull(newSlug)) {
+            if (repository.existsBySlug(newSlug)) {
                 throw new SlugConflictException(newSlug);
             }
             a.setSlug(newSlug);
@@ -201,21 +201,13 @@ public class ArticleService {
     /**
      * 从回收站恢复文章。
      *
-     * <p>恢复前要检查 slug 没被新文章占用 ——
-     * 软删除后 slug 可以被复用（{@code existsBySlugAndDeletedAtIsNull}），
-     * 恢复时如果撞了新文章的 slug 会违反唯一约束。
-     *
+     * 数据库全局唯一约束为回收站文章保留原地址。
      * @throws ArticleNotFoundException 不在回收站
-     * @throws SlugConflictException slug 已被占用
      */
     @Transactional
     public void restore(String slug) {
         Article a = repository.findDeletedBySlug(slug)
                 .orElseThrow(() -> new ArticleNotFoundException(slug));
-
-        if (repository.existsBySlugAndDeletedAtIsNull(slug)) {
-            throw new SlugConflictException(slug);
-        }
 
         a.setDeletedAt(null);
         repository.save(a);
@@ -293,7 +285,7 @@ public class ArticleService {
      */
     @Transactional(readOnly = true)
     public List<String> allTags() {
-        return repository.findAll().stream()
+        return repository.findByStatusAndDeletedAtIsNull(Article.Status.PUBLISHED).stream()
                 .filter(a -> a.getStatus() == Article.Status.PUBLISHED)
                 .map(Article::getTags)
                 .filter(t -> t != null && !t.isBlank())

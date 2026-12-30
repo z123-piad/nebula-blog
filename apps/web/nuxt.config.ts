@@ -21,7 +21,13 @@ export default defineNuxtConfig({
     head: {
       title: 'Nebula Blog',
       htmlAttrs: { lang: 'zh-CN' },
+      link: [
+        { rel: 'manifest', href: '/manifest.webmanifest' },
+        { rel: 'apple-touch-icon', href: '/nebula-180.png' },
+        { rel: 'icon', href: '/nebula-192.png' }
+      ],
       meta: [
+        { name: 'theme-color', content: '#27283e' },
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
         { name: 'description', content: 'Nebula Blog - 个人博客' }
@@ -40,13 +46,9 @@ export default defineNuxtConfig({
 
   nitro: {
     routeRules: {
-      // 文章详情：SSR + 缓存 60s —— 首字节快很多，
-      // 代价是新发的文章最迟 1 分钟才反映到 HTML
-      // （搜索引擎和读者都感知不到这个延迟）
-      '/article/**': {
-        prerender: false,
-        swr: 60
-      },
+      // 文章下架后，下一次访问立即使用后端的最新状态。
+      '/article/**': { headers: { 'cache-control': 'no-store' } },
+      '/sw.js': { headers: { 'cache-control': 'no-cache' } },
       // RSS / sitemap 由后端生成，前端只做转发。
       // dev 环境走 Vite proxy，生产走下面的 nitro handler。
       '/feed.xml': {

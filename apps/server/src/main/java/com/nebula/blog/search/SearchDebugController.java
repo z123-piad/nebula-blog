@@ -50,7 +50,7 @@ public class SearchDebugController {
     @GetMapping("/debug")
     public Map<String, Object> debug(@RequestParam String q) {
         Map<Long, String> titles = new HashMap<>();
-        for (Article a : articleRepository.findAll()) {
+        for (Article a : articleRepository.findByStatusAndDeletedAtIsNull(Article.Status.PUBLISHED)) {
             titles.put(a.getId(), a.getTitle());
         }
 

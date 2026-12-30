@@ -130,7 +130,7 @@ public class HybridSearchService {
     /** 从 DB 全量重建 ES 索引 */
     private void rebuildEsIndex() {
         int ok = 0;
-        for (Article a : articleRepository.findAll()) {
+        for (Article a : articleRepository.findByStatusAndDeletedAtIsNull(Article.Status.PUBLISHED)) {
             if (a.getStatus() == Article.Status.PUBLISHED
                     && esClient.indexArticle(a.getId(), a.getTitle(), a.getSummary(),
                     a.getContent(), a.getTags(), a.getStatus().name(),
@@ -138,18 +138,18 @@ public class HybridSearchService {
                 ok++;
             }
         }
-        log.info("[Search] ES 索引重建完成 {}/{} 篇", ok, articleRepository.count());
+        log.info("[Search] ES 索引重建完成 {}/{} 篇", ok, articleRepository.countByStatusAndDeletedAtIsNull(Article.Status.PUBLISHED));
     }
 
     /** 从 DB 全量重建向量索引 */
     private void rebuildVectorIndex() {
         vectorIndex.clear();
         int ok = 0;
-        for (Article a : articleRepository.findAll()) {
+        for (Article a : articleRepository.findByStatusAndDeletedAtIsNull(Article.Status.PUBLISHED)) {
             if (a.getStatus() != Article.Status.PUBLISHED) continue;
             if (embedAndStore(a)) ok++;
         }
-        log.info("[Search] 向量索引重建完成 {}/{} 篇", ok, articleRepository.count());
+        log.info("[Search] 向量索引重建完成 {}/{} 篇", ok, articleRepository.countByStatusAndDeletedAtIsNull(Article.Status.PUBLISHED));
     }
 
     /**
@@ -276,7 +276,7 @@ public class HybridSearchService {
         Map<Long, Article> byId = new HashMap<>();
         for (Article a : articles) {
             // 只留已发布的（向量索引里可能有已下架的残留）
-            if (a.getStatus() == Article.Status.PUBLISHED) {
+            if (!a.isDeleted() && a.getStatus() == Article.Status.PUBLISHED) {
                 byId.put(a.getId(), a);
             }
         }

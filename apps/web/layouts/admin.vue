@@ -41,6 +41,8 @@
             <span class="nav-icon">💬</span>
             <span>评论管理</span>
           </NuxtLink>
+          <NuxtLink to="/admin/categories" class="admin-nav-item"><span class="nav-icon">🗂️</span>分类管理</NuxtLink>
+          <NuxtLink to="/admin/links" class="admin-nav-item"><span class="nav-icon">🔗</span>友链管理</NuxtLink>
           <NuxtLink to="/admin/trash" class="admin-nav-item">
             <span class="nav-icon">🗑️</span>
             <span>回收站</span>

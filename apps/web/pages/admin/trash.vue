@@ -5,7 +5,7 @@
         <h1 class="admin-title">回收站</h1>
         <p class="admin-sub">软删除的文章会保留评论，可恢复或永久删除</p>
       </div>
-      <button class="btn btn-ghost" :disabled="loading" @click="load">🔄 刷新</button>
+      <button class="btn btn-ghost" :disabled="loading || !!busySlug" @click="load">🔄 刷新</button>
     </div>
 
     <div v-if="error" class="alert error">{{ error }}</div>
@@ -29,13 +29,13 @@
                 <div class="art-title">{{ article.title }}</div>
                 <div class="muted small mono">/{{ article.slug }}</div>
               </td>
-              <td><span class="badge badge-warn">已删除</span></td>
+              <td><span class="badge badge-warn">{{ article.status === 'PUBLISHED' ? '恢复后公开' : '草稿' }}</span></td>
               <td class="muted">{{ article.authorId ? `用户 #${article.authorId}` : '历史文章' }}</td>
               <td class="muted small">{{ formatDate(article.deletedAt) }}</td>
               <td>
                 <div class="row-actions">
-                  <button class="btn btn-sm" :disabled="busySlug === article.slug" @click="restore(article)">恢复</button>
-                  <button class="btn btn-sm btn-danger" :disabled="busySlug === article.slug" @click="purge(article)">永久删除</button>
+                  <button class="btn btn-sm" :disabled="loading || !!busySlug" @click="restore(article)">恢复</button>
+                  <button class="btn btn-sm btn-danger" :disabled="loading || !!busySlug" @click="purge(article)">永久删除</button>
                 </div>
               </td>
             </tr>
@@ -43,9 +43,9 @@
         </table>
       </div>
       <div v-if="totalPages > 1" class="pager">
-        <button class="btn btn-sm" :disabled="page === 0 || loading" @click="go(page - 1)">← 上一页</button>
+        <button class="btn btn-sm" :disabled="page === 0 || loading || !!busySlug" @click="go(page - 1)">← 上一页</button>
         <span class="muted small">第 {{ page + 1 }} / {{ totalPages }} 页</span>
-        <button class="btn btn-sm" :disabled="page >= totalPages - 1 || loading" @click="go(page + 1)">下一页 →</button>
+        <button class="btn btn-sm" :disabled="page >= totalPages - 1 || loading || !!busySlug" @click="go(page + 1)">下一页 →</button>
       </div>
     </template>
   </div>
@@ -91,11 +91,13 @@ function flash(message: string) {
 }
 
 async function restore(article: ArticleSummary) {
+  if (article.status === 'PUBLISHED' && !confirm(`恢复后「${article.title}」将立即公开，继续吗？`)) return
   busySlug.value = article.slug
   error.value = ''
   try {
     await adminTrashApi.restore(article.slug)
-    articles.value = articles.value.filter(item => item.id !== article.id)
+    if (articles.value.length === 1 && page.value > 0) page.value--
+    await load()
     flash(`已恢复「${article.title}」`)
   } catch (e) {
     error.value = e instanceof Error ? e.message : '恢复失败'
@@ -110,7 +112,8 @@ async function purge(article: ArticleSummary) {
   error.value = ''
   try {
     await adminTrashApi.purge(article.slug)
-    articles.value = articles.value.filter(item => item.id !== article.id)
+    if (articles.value.length === 1 && page.value > 0) page.value--
+    await load()
     flash(`已永久删除「${article.title}」`)
   } catch (e) {
     error.value = e instanceof Error ? e.message : '永久删除失败'
