@@ -75,9 +75,16 @@ const loading = ref(false)
 const error = ref('')
 const notice = ref('')
 
-// 已经登录了就不用看这个页
+// 已经登录了就不用看这个页。
+//
+// ⚠️ 必须保留 redirect 参数：
+// 用户带着 /login?redirect=/admin/users 进来时，可能是因为
+// SSR 中间件先把他踢到了登录页（cookie 还没写上）。这时直接
+// navigateTo('/') 会把回跳地址丢掉，登录完就回不到原页面了。
+// 所以「已登录」也要先回 redirect。
 if (import.meta.client && isLoggedIn.value) {
-  await navigateTo('/')
+  const back = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
+  await navigateTo(back)
 }
 
 // 从注册页跳过来时带的提示
