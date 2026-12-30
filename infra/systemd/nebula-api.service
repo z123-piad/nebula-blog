@@ -6,6 +6,7 @@ After=network.target
 WorkingDirectory=%h/.openclaw/workspace/projects/nebula-blog/apps/server
 EnvironmentFile=%h/.config/nebula-blog/api.env
 EnvironmentFile=%h/.config/nebula-blog/postgres.env
+EnvironmentFile=%h/.config/nebula-blog/redis.env
 Environment=SPRING_PROFILES_ACTIVE=postgres
 UMask=0077
 ExecStart=/usr/bin/mvn -o -q spring-boot:run

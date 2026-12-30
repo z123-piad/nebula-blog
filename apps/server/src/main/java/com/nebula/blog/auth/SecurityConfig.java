@@ -90,7 +90,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/categories/**").permitAll()
                 // 友链列表：公开内容
                 .requestMatchers(HttpMethod.GET, "/api/friend-links").permitAll()
-                .requestMatchers("/api/auth/login", "/api/auth/register").permitAll()
+                .requestMatchers("/api/auth/login", "/api/auth/register", "/api/auth/challenge").permitAll()
                 // 飞书 OAuth 登录（公开，登录本来就不需要先登录）
                 .requestMatchers("/api/auth/feishu/**").permitAll()
                 // 健康检查
@@ -176,7 +176,7 @@ public class SecurityConfig {
         }
         config.setAllowedOriginPatterns(origins);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Challenge-Id", "X-Challenge-Answer"));
         config.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource() {

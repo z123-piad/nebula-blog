@@ -20,7 +20,9 @@ public class AuthController {
 
     private final AuthService authService;
 
-    public AuthController(AuthService authService) {
+    private final com.nebula.blog.cache.RequestGuard guard;
+    public AuthController(AuthService authService, com.nebula.blog.cache.RequestGuard guard) {
+        this.guard = guard;
         this.authService = authService;
     }
 
@@ -30,7 +32,9 @@ public class AuthController {
      * <p>返回 201 + 用户信息 + token，让前端注册完直接登录态。
      */
     @PostMapping("/register")
-    public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest req) {
+    public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest req, jakarta.servlet.http.HttpServletRequest http) {
+        guard.limit("register:"+http.getRemoteAddr(), 12, 60);
+        guard.verify(http.getHeader("X-Challenge-Id"),http.getHeader("X-Challenge-Answer"));
         AuthResponse res = authService.register(req);
         return ResponseEntity.status(HttpStatus.CREATED).body(res);
     }
@@ -42,8 +46,13 @@ public class AuthController {
      * 之后每个请求带 Authorization: Bearer {token}。
      */
     @PostMapping("/login")
-    public AuthResponse login(@Valid @RequestBody LoginRequest req) {
-        return authService.login(req);
+    public AuthResponse login(@Valid @RequestBody LoginRequest req, jakarta.servlet.http.HttpServletRequest http) {
+        guard.beforeLogin(req.username(),http.getHeader("X-Challenge-Id"),http.getHeader("X-Challenge-Answer"));
+        try {
+            AuthResponse response=authService.login(req);
+            guard.success(req.username());
+            return response;
+        } catch(AuthException e){guard.failed(req.username());throw e;}
     }
 
     /**

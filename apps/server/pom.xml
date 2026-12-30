@@ -42,7 +42,11 @@
       <artifactId>spring-boot-starter-actuator</artifactId>
     </dependency>
 
-    <!-- H2 for local dev, MySQL for prod (later milestone) -->
+    <!-- Redis for caching and counters, PostgreSQL for production, H2 for local development -->
+    <dependency>
+      <groupId>redis.clients</groupId>
+      <artifactId>jedis</artifactId>
+    </dependency>
     <dependency>
       <groupId>org.postgresql</groupId>
       <artifactId>postgresql</artifactId>

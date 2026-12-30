@@ -65,6 +65,7 @@
           >
         </div>
 
+        <AccountChallenge v-if="needChallenge" ref="challenge" />
         <div class="actions">
           <button class="btn btn-primary" type="submit" :disabled="loading">
             {{ loading ? '注册中…' : '注册' }}
@@ -88,6 +89,8 @@ const form = reactive({
   password2: ''
 })
 
+const challenge=ref<{headers:()=>Record<string,string>,renew:()=>Promise<void>}>()
+const needChallenge=ref(true)
 const loading = ref(false)
 const error = ref('')
 
@@ -118,10 +121,12 @@ async function onSubmit() {
       username: form.username.trim(),
       password: form.password,
       displayName: form.displayName.trim() || undefined
-    })
+    }, challenge.value?.headers())
     // 注册接口直接返回 token，已经登录态了，回首页
     await navigateTo('/')
   } catch (e) {
+    if ((e as {status?:number}).status===428) needChallenge.value=true
+    if (challenge.value) await challenge.value.renew()
     error.value = e instanceof Error ? e.message : '注册失败'
   } finally {
     loading.value = false

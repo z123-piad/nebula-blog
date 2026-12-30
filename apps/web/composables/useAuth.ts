@@ -104,8 +104,8 @@ export function useAuth() {
    * <p>注册成功后直接进入登录态 —— 后端注册接口返回 token，
    * 前端不用再发一次登录请求，少一次网络往返。
    */
-  async function register(payload: RegisterPayload) {
-    const res = await authApi.register(payload)
+  async function register(payload: RegisterPayload, headers?: Record<string,string>) {
+    const res = await authApi.register(payload, headers)
     save(res.token, res.user)
     return res.user
   }
@@ -113,8 +113,8 @@ export function useAuth() {
   /**
    * 登录。
    */
-  async function login(payload: LoginPayload) {
-    const res = await authApi.login(payload)
+  async function login(payload: LoginPayload, headers?: Record<string,string>) {
+    const res = await authApi.login(payload, headers)
     save(res.token, res.user)
     return res.user
   }

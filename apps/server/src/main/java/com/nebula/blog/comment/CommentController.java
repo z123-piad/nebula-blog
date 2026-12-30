@@ -35,6 +35,8 @@ import java.util.List;
 @RestController
 @RequestMapping("/api")
 public class CommentController {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.nebula.blog.cache.RequestGuard guard;
 
     private final CommentService service;
 
@@ -63,6 +65,7 @@ public class CommentController {
     @PostMapping("/articles/{slug}/comments")
     public ResponseEntity<CommentResponse> create(@PathVariable String slug,
                                                   @Valid @RequestBody CommentRequest req) {
+        guard.limit("comment:" + currentUserId(), 10, 60);
         CommentResponse created = service.create(slug, req, currentUserId());
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }

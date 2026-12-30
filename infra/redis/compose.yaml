@@ -1,0 +1,17 @@
+name: nebula-cache
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ['redis-server', '/run/secrets/redis_config']
+    secrets: [redis_config]
+    ports: ['127.0.0.1:16379:6379']
+    mem_limit: 192m
+    healthcheck:
+      test: ['CMD-SHELL', 'redis-cli ping 2>&1 | grep -q NOAUTH']
+      interval: 10s
+      timeout: 3s
+      retries: 4
+secrets:
+  redis_config:
+    file: ${HOME}/.config/nebula-blog/redis-private/redis.conf

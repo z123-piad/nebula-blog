@@ -50,6 +50,13 @@ import java.util.Map;
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+    @ExceptionHandler(com.nebula.blog.cache.RequestGuard.Rejected.class)
+    public ResponseEntity<?> guard(com.nebula.blog.cache.RequestGuard.Rejected e) {
+        var response = ResponseEntity.status(e.status).header("Cache-Control", "no-store");
+        if (e.retry>0) response.header("Retry-After", String.valueOf(e.retry));
+        return response.body(java.util.Map.of("message",e.getMessage(),"challengeRequired",e.status==428));
+    }
+
 
     /**
      * 业务异常的统一错误格式。

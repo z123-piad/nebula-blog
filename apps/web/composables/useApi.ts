@@ -103,7 +103,7 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
   }
 
   // 401：登录态失效，清掉并跳登录页
-  if (res.status === 401) {
+  if (res.status === 401 && path !== '/api/auth/login') {
     onUnauthorized()
     throw new Error('登录已过期，请重新登录')
   }
@@ -266,13 +266,15 @@ export function authFetchOptions(): Record<string, unknown> {
 
 /** 认证 API */
 export const authApi = {
-  register: (payload: RegisterPayload) =>
+  register: (payload: RegisterPayload, headers?: Record<string,string>) =>
     request<AuthResponse>('/api/auth/register', {
+      headers,
       method: 'POST',
       body: JSON.stringify(payload)
     }),
-  login: (payload: LoginPayload) =>
+  login: (payload: LoginPayload, headers?: Record<string,string>) =>
     request<AuthResponse>('/api/auth/login', {
+      headers,
       method: 'POST',
       body: JSON.stringify(payload)
     }),

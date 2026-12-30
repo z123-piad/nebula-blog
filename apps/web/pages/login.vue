@@ -37,6 +37,7 @@
           >
         </div>
 
+        <AccountChallenge v-if="needChallenge" ref="challenge" />
         <div class="actions">
           <button class="btn btn-primary" type="submit" :disabled="loading">
             {{ loading ? '登录中…' : '登录' }}
@@ -73,6 +74,8 @@ const form = reactive({
   password: ''
 })
 
+const challenge=ref<{headers:()=>Record<string,string>,renew:()=>Promise<void>}>()
+const needChallenge=ref(false)
 const loading = ref(false)
 const error = ref('')
 const notice = ref('')
@@ -143,13 +146,15 @@ async function onSubmit() {
     await login({
       username: form.username.trim(),
       password: form.password
-    })
+    }, challenge.value?.headers())
     // 登录成功回原页面（如果有 redirect 参数），否则回首页
     const redirect = typeof route.query.redirect === 'string'
       ? route.query.redirect
       : '/'
     await navigateTo(redirect)
   } catch (e) {
+    if ((e as {status?:number}).status===428) needChallenge.value=true
+    if (challenge.value) await challenge.value.renew()
     // 后端返回的错误信息（比如「用户名或密码错误」）直接展示
     error.value = e instanceof Error ? e.message : '登录失败'
   } finally {
