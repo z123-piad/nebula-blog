@@ -15,7 +15,7 @@
 
     <!-- 筛选条 -->
     <div class="table-filters">
-      <input v-model="keyword" class="input" style="max-width:200px" placeholder="搜索标题、摘要、地址" @input="filterRows">
+      <input v-model="keyword" class="form-input" style="max-width:200px" placeholder="搜索标题、摘要、地址" @input="filterRows">
       <select v-model="statusFilter" :disabled="loading || deleting" class="form-select" @change="filterRows">
         <option :value="''">全部状态</option>
         <option value="PUBLISHED">已发布</option>
@@ -33,8 +33,8 @@
       <button v-if="isAdmin && selected.length" class="btn btn-sm btn-danger" :disabled="loading || deleting" @click="remove(selected)">移入回收站（{{ selected.length }}）</button>
     </div>
 
-    <div v-if="error" class="alert error">{{ error }}</div>
-    <div v-if="notice" class="alert success">{{ notice }}</div>
+    <div v-if="error" class="notice error">{{ error }}</div>
+    <div v-if="notice" class="notice success">{{ notice }}</div>
 
     <div v-if="loading && !articles.length" class="state">加载中…</div>
     <div v-else-if="!articles.length" class="empty">

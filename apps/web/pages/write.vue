@@ -6,7 +6,7 @@
     </p>
 
     <div v-if="loadingArticle" class="state">正在加载正文…</div>
-    <div v-else-if="isEditing && !originalSlug" class="alert error">{{errorMsg || '文章暂不可用'}} <NuxtLink to="/me">返回个人中心</NuxtLink></div>
+    <div v-else-if="isEditing && !originalSlug" class="notice error">{{errorMsg || '文章暂不可用'}} <NuxtLink to="/me">返回个人中心</NuxtLink></div>
     <div v-if="recovery" class="recovery">
       <strong>发现本机未提交的修改</strong>
       <p>{{recovery.form.title || '未命名'}} · {{new Date(recovery.saved).toLocaleString('zh-CN')}} · {{recovery.form.content.length}} 字</p>
@@ -20,11 +20,11 @@
       <fieldset :disabled="submitting || !!recovery" style="border:0;padding:0;margin:0;min-width:0;display:grid;gap:16px">
       <!-- 标题 -->
       <label class="field">
-        <span class="label">标题 *</span>
+        <span class="form-label">标题 *</span>
         <input
           v-model="form.title"
           type="text"
-          class="input"
+          class="form-input"
           placeholder="给文章起个标题"
           required
           maxlength="200"
@@ -33,16 +33,16 @@
 
       <!-- slug -->
       <label class="field">
-        <span class="label">URL 标识（slug）</span>
+        <span class="form-label">URL 标识（slug）</span>
         <input
           v-model="form.slug"
           type="text"
-          class="input"
+          class="form-input"
           placeholder="留空则自动生成"
           maxlength="200"
           :disabled="isEditing"
         />
-        <span class="hint">
+        <span class="form-hint">
           {{
             isEditing
               ? '编辑时不能改 slug —— 改了文章地址就变了，外链会失效'
@@ -56,25 +56,25 @@
 
       <!-- 摘要 -->
       <label class="field">
-        <span class="label">摘要</span>
+        <span class="form-label">摘要</span>
         <textarea
           v-model="form.summary"
-          class="input textarea"
+          class="form-input textarea"
           rows="2"
           placeholder="一句话介绍这篇文章，列表页会显示"
           maxlength="500"
         />
-        <span class="hint">{{ form.summary.length }}/500</span>
+        <span class="form-hint">{{ form.summary.length }}/500</span>
       </label>
 
-      <label class="field"><span class="label">分类</span><select class="input" v-model="form.categoryId"><option :value="null">未分类</option><option v-for="c in categories" :key="c.id" :value="c.id">{{c.name}}</option></select></label>
+      <label class="field"><span class="form-label">分类</span><select class="form-input" v-model="form.categoryId"><option :value="null">未分类</option><option v-for="c in categories" :key="c.id" :value="c.id">{{c.name}}</option></select></label>
       <!-- 标签 -->
       <label class="field">
-        <span class="label">标签</span>
+        <span class="form-label">标签</span>
         <input
           v-model="form.tags"
           type="text"
-          class="input"
+          class="form-input"
           placeholder="用逗号分隔，如：java,spring,后端"
           maxlength="300"
         />
@@ -83,11 +83,11 @@
       <div class="publish-options">
         <label><input type="checkbox" v-model="form.pinned"> 首页置顶</label>
         <label v-if="user?.role==='ADMIN' || user?.role==='EDITOR'">封面
-          <select class="input" v-model="form.cover"><option value="">无封面</option><option v-for="f in images" :key="f.id" :value="'/site-media/'+f.id">{{f.name}}</option></select>
+          <select class="form-input" v-model="form.cover"><option value="">无封面</option><option v-for="f in images" :key="f.id" :value="'/site-media/'+f.id">{{f.name}}</option></select>
           <NuxtLink to="/admin/media" target="_blank">上传图片</NuxtLink> · <button type="button" class="link" @click="loadImages">刷新</button>
         </label>
         <img v-if="form.cover" :src="form.cover" alt="封面预览" width="120">
-        <label>定时发布（本机时间）<input type="datetime-local" v-model="form.schedule" class="input"></label>
+        <label>定时发布（本机时间）<input type="datetime-local" v-model="form.schedule" class="form-input"></label>
         <button v-if="form.schedule" type="button" class="btn" @click="form.schedule=''">取消定时</button>
       </div>
       <details v-if="isEditing" @toggle="loadHistory">
@@ -99,12 +99,12 @@
       </details>
       <!-- 正文 -->
       <div class="field">
-        <span class="label">正文 *（Markdown） · {{ form.content.length }} 字 · 约 {{Math.max(1,Math.ceil(form.content.length/400))}} 分钟</span>
+        <span class="form-label">正文 *（Markdown） · {{ form.content.length }} 字 · 约 {{Math.max(1,Math.ceil(form.content.length/400))}} 分钟</span>
         <div class="format-tools"><button v-for="tool in tools" :key="tool[0]" type="button" class="btn btn-sm" @click="insert(tool)">{{tool[0]}}</button></div>
         <div class="editor-split">
           <textarea
             ref="bodyEditor" v-model="form.content"
-            class="input textarea code"
+            class="form-input textarea code"
             rows="16"
             placeholder="在这里写 Markdown…"
             required
@@ -119,20 +119,20 @@
 
       <!-- 状态 -->
       <label class="field field-inline">
-        <span class="label">状态</span>
-        <span v-if="form.schedule">保存后作为草稿，到时自动发布</span><select v-else v-model="form.status" class="input select">
+        <span class="form-label">状态</span>
+        <span v-if="form.schedule">保存后作为草稿，到时自动发布</span><select v-else v-model="form.status" class="form-input form-select">
           <option value="DRAFT">草稿（不对前台展示）</option>
           <option value="PUBLISHED">发布</option>
         </select>
       </label>
 
       <!-- 错误提示 -->
-      <div v-if="errorMsg" class="alert error">
+      <div v-if="errorMsg" class="notice error">
         {{ errorMsg }}
       </div>
 
       <!-- 成功提示 -->
-      <div v-if="successMsg" class="alert success">
+      <div v-if="successMsg" class="notice success">
         {{ successMsg }}
       </div>
 

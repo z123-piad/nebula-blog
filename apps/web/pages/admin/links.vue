@@ -13,8 +13,8 @@
       </div>
     </div>
 
-    <div v-if="error" class="alert error">{{ error }}</div>
-    <div v-if="notice" class="alert success">{{ notice }}</div>
+    <div v-if="error" class="notice error">{{ error }}</div>
+    <div v-if="notice" class="notice success">{{ notice }}</div>
 
     <!-- 状态筛选 -->
     <div class="tabs">

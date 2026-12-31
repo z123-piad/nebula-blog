@@ -4,7 +4,7 @@
       <button class="btn" :disabled="busy || !unread" @click="mark(0)">全部已读</button>
     </header>
     <button v-if="pending" class="btn" @click="pending=false;load()">消息有更新，点击刷新</button>
-    <div v-if="error" class="alert error">{{error}} <button class="btn" @click="load()">重试</button></div>
+    <div v-if="error" class="notice error">{{error}} <button class="btn" @click="load()">重试</button></div>
     <div v-else-if="!items.length" class="empty">{{busy?'正在加载…':'还没有消息'}}</div>
     <article v-for="item in items" :key="item.id" class="card" :class="{fresh:!item.read_at}">
       <header><strong>{{labels[item.kind]}}</strong><time>{{ new Date(item.created_at).toLocaleString('zh-CN') }}</time></header>

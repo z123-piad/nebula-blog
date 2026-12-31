@@ -10,8 +10,8 @@
       </button>
     </div>
 
-    <div v-if="error" class="alert error">{{ error }}</div>
-    <div v-if="notice" class="alert success">{{ notice }}</div>
+    <div v-if="error" class="notice error">{{ error }}</div>
+    <div v-if="notice" class="notice success">{{ notice }}</div>
 
     <div v-if="loading && !comments.length" class="state">加载中…</div>
     <div v-else-if="!comments.length" class="empty">

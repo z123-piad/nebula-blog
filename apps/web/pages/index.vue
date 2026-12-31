@@ -17,7 +17,7 @@
           <input
             v-model="keywordInput"
             type="search"
-            class="input"
+            class="form-input"
             placeholder="搜索文章标题或摘要…"
           />
           <button type="submit" class="btn btn-primary">搜索</button>
@@ -82,7 +82,7 @@
         <div v-if="pending" class="state">加载中…</div>
 
         <!-- 出错 -->
-        <div v-else-if="error" class="state error">
+        <div v-else-if="error" class="notice error">
           加载失败：{{ error.message }}
           <p class="muted small">请确认后端已启动</p>
         </div>
@@ -204,7 +204,7 @@
             <input
               v-model="subEmail"
               type="email"
-              class="input"
+              class="form-input"
               placeholder="you@example.com"
             />
             <button type="submit" class="btn btn-primary">订阅</button>

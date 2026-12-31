@@ -2,7 +2,7 @@
   <h1>我的阅读</h1>
   <div class="tabs"><button v-for="entry in tabs" :key="entry.id" class="tab" :aria-pressed="kind===entry.id" :disabled="busy" @click="kind=entry.id;load()">{{entry.label}}</button></div>
   <div v-if="kind==='history'" class="privacy"><span>开启后，登录阅读的最近 100 篇文章会在设备间同步。关闭会清空历史。</span><button class="btn btn-sm" :disabled="busy" @click="toggleHistory">{{enabled?'关闭并清空':'开启阅读历史'}}</button></div>
-  <p v-if="error" class="alert error">{{error}} <button class="btn" @click="load()">重试</button></p>
+  <p v-if="error" class="notice error">{{error}} <button class="btn" @click="load()">重试</button></p>
   <div v-else-if="!rows.length" class="empty">{{busy?'加载中…':'这里还没有文章'}}</div>
   <article v-for="row in rows" :key="row.slug"><div><NuxtLink :to="'/article/'+row.slug">{{row.title}}</NuxtLink><small>{{new Date(row.touched_at).toLocaleString('zh-CN')}}</small></div><button class="btn btn-sm" :disabled="busy" @click="remove(row.slug)">{{kind==='like'?'取消点赞':kind==='favorite'?'取消收藏':'移除记录'}}</button></article>
   <button v-if="more" class="btn" :disabled="busy" @click="load(page+1)">加载更多</button>

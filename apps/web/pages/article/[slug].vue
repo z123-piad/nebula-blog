@@ -7,7 +7,7 @@
     <div v-if="pending" class="state">加载中…</div>
 
     <!-- 出错 / 404 -->
-    <div v-else-if="error || !article" class="state error">
+    <div v-else-if="error || !article" class="notice error">
       <h1>文章不存在</h1>
       <p class="muted">{{ error?.message || '这个地址下没有找到文章' }}</p>
       <p>

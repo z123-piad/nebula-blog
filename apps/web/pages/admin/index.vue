@@ -3,7 +3,7 @@
     <header class="page-head"><div><h1 class="admin-title">数据看板</h1><p class="admin-sub">{{today}} · 站点概览</p></div>
       <div class="tools"><select v-model.number="range" class="form-select" aria-label="统计周期"><option v-for="n in [7,14,30]" :key="n" :value="n">近 {{n}} 天</option></select><button class="btn" :disabled="loading" @click="load">刷新</button><button class="btn" :disabled="!data" @click="download">↓ 导出报告</button><NuxtLink class="btn btn-primary" to="/admin/editor">＋ 写文章</NuxtLink></div>
     </header>
-    <p v-if="error" class="alert error">{{error}}</p><p v-else-if="!data" class="state">正在读取站点数据…</p>
+    <p v-if="error" class="notice error">{{error}}</p><p v-else-if="!data" class="state">正在读取站点数据…</p>
     <template v-if="data">
       <div class="stats-grid"><div v-for="card in cards" :key="card.title" class="stat-card"><div class="stat-card-title">{{card.title}}<span :class="'stat-icon tag-'+card.color">{{card.icon}}</span></div><div class="stat-card-value">{{card.value.toLocaleString()}}</div><small>{{card.hint}}</small></div></div>
       <div class="charts"><section class="box trend"><h2>访问趋势 <small>近 {{range}} 天 · {{sum}} 次</small></h2>

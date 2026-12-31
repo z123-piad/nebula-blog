@@ -1,8 +1,8 @@
 <template>
   <div class="field">
-    <label class="label" for="challenge-answer">验证码 · {{ challenge?.question || '请稍候' }}</label>
+    <label class="form-label" for="challenge-answer">验证码 · {{ challenge?.question || '请稍候' }}</label>
     <div class="challenge">
-      <input id="challenge-answer" v-model="answer" class="input" inputmode="numeric" pattern="[0-9]{1,2}" maxlength="2" required autocomplete="off" placeholder="输入计算结果">
+      <input id="challenge-answer" v-model="answer" class="form-input" inputmode="numeric" pattern="[0-9]{1,2}" maxlength="2" required autocomplete="off" placeholder="输入计算结果">
       <button class="btn btn-sm" type="button" :disabled="busy" @click="renew">换一道</button>
     </div>
     <small aria-live="polite">{{ error || '有效期 2 分钟，每题只能提交一次' }}</small>

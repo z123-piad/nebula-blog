@@ -6,17 +6,17 @@
       <p class="muted">{{adminLogin?'请使用管理员账号登录':'登录后可以写文章、管理内容'}}</p>
 
       <!-- 错误提示 -->
-      <div v-if="error" class="alert error">{{ error }}</div>
+      <div v-if="error" class="notice error">{{ error }}</div>
       <!-- 成功提示（从注册页跳过来时） -->
-      <div v-if="notice" class="alert success">{{ notice }}</div>
+      <div v-if="notice" class="notice success">{{ notice }}</div>
 
       <form class="form" @submit.prevent="onSubmit">
         <div class="field">
-          <label class="label" for="username">用户名</label>
+          <label class="form-label" for="username">用户名</label>
           <input
             id="username"
             v-model="form.username"
-            class="input"
+            class="form-input"
             type="text"
             autocomplete="username"
             required
@@ -25,11 +25,11 @@
         </div>
 
         <div class="field">
-          <label class="label" for="password">密码</label>
+          <label class="form-label" for="password">密码</label>
           <input
             id="password"
             v-model="form.password"
-            class="input"
+            class="form-input"
             type="password"
             autocomplete="current-password"
             required

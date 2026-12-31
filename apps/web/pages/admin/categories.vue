@@ -11,8 +11,8 @@
       </div>
     </div>
 
-    <div v-if="error" class="alert error">{{ error }}</div>
-    <div v-if="notice" class="alert success">{{ notice }}</div>
+    <div v-if="error" class="notice error">{{ error }}</div>
+    <div v-if="notice" class="notice success">{{ notice }}</div>
 
     <div class="taxonomy"><div style="min-width:0">
     <div v-if="loading && !categories.length" class="state">加载中…</div>
@@ -62,7 +62,7 @@
           </tr>
         </tbody>
       </table>
-    </div></div><section class="card" style="padding:18px"><h2 style="font-size:17px">标签云</h2><input class="input" placeholder="搜索标签" v-model="filter"><p class="muted small">点击标签查看关联文章，含草稿</p><NuxtLink v-for="[name,count] in tags" :key="name" class="tag tag-blue" style="margin:4px" :style="{fontSize:Math.min(20,12+count)+'px'}" :to="{path:'/admin/articles',query:{tag:name}}">{{name}} · {{count}}</NuxtLink><p v-if="!tags.length">暂无匹配标签</p></section></div>
+    </div></div><section class="card" style="padding:18px"><h2 style="font-size:17px">标签云</h2><input class="form-input" placeholder="搜索标签" v-model="filter"><p class="muted small">点击标签查看关联文章，含草稿</p><NuxtLink v-for="[name,count] in tags" :key="name" class="tag tag-blue" style="margin:4px" :style="{fontSize:Math.min(20,12+count)+'px'}" :to="{path:'/admin/articles',query:{tag:name}}">{{name}} · {{count}}</NuxtLink><p v-if="!tags.length">暂无匹配标签</p></section></div>
 
     <!-- 新建 / 编辑弹窗 -->
     <div v-if="modalOpen" class="modal-mask" @click.self="closeModal">

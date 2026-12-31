@@ -4,7 +4,7 @@
       <h1>飞书登录中…</h1>
       <p class="muted">正在完成身份验证，请稍候</p>
 
-      <div v-if="error" class="alert error">
+      <div v-if="error" class="notice error">
         {{ error }}
         <p class="muted small" style="margin-top: 8px">
           <NuxtLink to="/login" class="link">返回登录页</NuxtLink>

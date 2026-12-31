@@ -4,15 +4,15 @@
       <h1>注册</h1>
       <p class="muted">创建一个账号，开始写文章</p>
 
-      <div v-if="error" class="alert error">{{ error }}</div>
+      <div v-if="error" class="notice error">{{ error }}</div>
 
       <form class="form" @submit.prevent="onSubmit">
         <div class="field">
-          <label class="label" for="username">用户名</label>
+          <label class="form-label" for="username">用户名</label>
           <input
             id="username"
             v-model="form.username"
-            class="input"
+            class="form-input"
             type="text"
             autocomplete="username"
             required
@@ -20,29 +20,29 @@
             maxlength="50"
             placeholder="3-50 个字符，登录时用"
           >
-          <span class="hint">登录名，注册后不可更改</span>
+          <span class="form-hint">登录名，注册后不可更改</span>
         </div>
 
         <div class="field">
-          <label class="label" for="displayName">显示名</label>
+          <label class="form-label" for="displayName">显示名</label>
           <input
             id="displayName"
             v-model="form.displayName"
-            class="input"
+            class="form-input"
             type="text"
             autocomplete="nickname"
             maxlength="100"
             placeholder="留空则使用用户名"
           >
-          <span class="hint">文章作者、评论里显示的名字</span>
+          <span class="form-hint">文章作者、评论里显示的名字</span>
         </div>
 
         <div class="field">
-          <label class="label" for="password">密码</label>
+          <label class="form-label" for="password">密码</label>
           <input
             id="password"
             v-model="form.password"
-            class="input"
+            class="form-input"
             type="password"
             autocomplete="new-password"
             required
@@ -53,11 +53,11 @@
         </div>
 
         <div class="field">
-          <label class="label" for="password2">确认密码</label>
+          <label class="form-label" for="password2">确认密码</label>
           <input
             id="password2"
             v-model="form.password2"
-            class="input"
+            class="form-input"
             type="password"
             autocomplete="new-password"
             required

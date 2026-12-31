@@ -13,7 +13,7 @@
     </div>
 
     <!-- 加载 / 错误状态 -->
-    <div v-else-if="loadError" class="state error">
+    <div v-else-if="loadError" class="notice error">
       <p>{{ loadError }}</p>
       <button class="btn btn-primary" type="button" @click="loadProfile">重试</button>
     </div>
@@ -23,29 +23,29 @@
       <section class="card me-card">
         <h2 class="me-card-title">基本资料</h2>
 
-        <div v-if="profileMsg" class="alert" :class="profileMsgKind">
+        <div v-if="profileMsg" class="notice" :class="profileMsgKind">
           {{ profileMsg }}
         </div>
 
         <form class="form" @submit.prevent="saveProfile">
           <div class="field">
-            <label class="label" for="me-username">用户名</label>
+            <label class="form-label" for="me-username">用户名</label>
             <input
               id="me-username"
-              class="input"
+              class="form-input"
               :value="profile.username"
               type="text"
               disabled
             >
-            <p class="hint">登录名不可修改</p>
+            <p class="form-hint">登录名不可修改</p>
           </div>
 
           <div class="field">
-            <label class="label" for="me-displayName">显示名</label>
+            <label class="form-label" for="me-displayName">显示名</label>
             <input
               id="me-displayName"
               v-model="profileForm.displayName"
-              class="input"
+              class="form-input"
               type="text"
               maxlength="100"
               placeholder="展示在文章和评论旁边的名字"
@@ -53,11 +53,11 @@
           </div>
 
           <div class="field">
-            <label class="label" for="me-email">邮箱</label>
+            <label class="form-label" for="me-email">邮箱</label>
             <input
               id="me-email"
               v-model="profileForm.email"
-              class="input"
+              class="form-input"
               type="email"
               maxlength="100"
               placeholder="选填"
@@ -65,16 +65,16 @@
           </div>
 
           <div class="field">
-            <label class="label" for="me-bio">个人简介</label>
+            <label class="form-label" for="me-bio">个人简介</label>
             <textarea
               id="me-bio"
               v-model="profileForm.bio"
-              class="textarea"
+              class="form-textarea"
               rows="3"
               maxlength="500"
               placeholder="选填，最多 500 字"
             />
-            <p class="hint">{{ (profileForm.bio || '').length }}/500</p>
+            <p class="form-hint">{{ (profileForm.bio || '').length }}/500</p>
           </div>
 
           <div class="actions">
@@ -102,22 +102,22 @@
         <h2 class="me-card-title">修改密码</h2>
 
         <!-- 飞书登录的账号没有本地密码 -->
-        <div v-if="isFeishuAccount" class="alert">
+        <div v-if="isFeishuAccount" class="notice">
           该账号通过飞书登录，没有本地密码。请在飞书侧修改凭据。
         </div>
 
         <template v-else>
-          <div v-if="pwdMsg" class="alert" :class="pwdMsgKind">
+          <div v-if="pwdMsg" class="notice" :class="pwdMsgKind">
             {{ pwdMsg }}
           </div>
 
           <form class="form" @submit.prevent="changePassword">
             <div class="field">
-              <label class="label" for="pwd-old">旧密码</label>
+              <label class="form-label" for="pwd-old">旧密码</label>
               <input
                 id="pwd-old"
                 v-model="pwdForm.oldPassword"
-                class="input"
+                class="form-input"
                 type="password"
                 autocomplete="current-password"
                 required
@@ -125,11 +125,11 @@
             </div>
 
             <div class="field">
-              <label class="label" for="pwd-new">新密码</label>
+              <label class="form-label" for="pwd-new">新密码</label>
               <input
                 id="pwd-new"
                 v-model="pwdForm.newPassword"
-                class="input"
+                class="form-input"
                 type="password"
                 autocomplete="new-password"
                 minlength="8"
@@ -139,11 +139,11 @@
             </div>
 
             <div class="field">
-              <label class="label" for="pwd-confirm">确认新密码</label>
+              <label class="form-label" for="pwd-confirm">确认新密码</label>
               <input
                 id="pwd-confirm"
                 v-model="pwdForm.confirm"
-                class="input"
+                class="form-input"
                 type="password"
                 autocomplete="new-password"
                 required
@@ -160,7 +160,7 @@
               </button>
             </div>
 
-            <p class="hint">
+            <p class="form-hint">
               修改后其他设备上的登录态会在 token 过期后失效
             </p>
           </form>
@@ -174,7 +174,7 @@
           <NuxtLink to="/write" class="btn btn-sm">写文章</NuxtLink>
         </div>
 
-        <div v-if="articlesError" class="state error">
+        <div v-if="articlesError" class="notice error">
           <p>{{ articlesError }}</p>
           <button class="btn btn-primary" type="button" @click="loadArticles">
             重试
@@ -183,7 +183,7 @@
 
         <div v-else-if="articlesLoading" class="state">加载中…</div>
 
-        <div v-else-if="articles.length === 0" class="state empty">
+        <div v-else-if="articles.length === 0" class="empty">
           <p>还没有写过文章</p>
           <NuxtLink to="/write" class="btn btn-primary">去写第一篇</NuxtLink>
         </div>

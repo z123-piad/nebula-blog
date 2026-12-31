@@ -11,9 +11,9 @@
     </div>
 
     <div class="stats-grid"><div class="stat-card" v-for="item in stats" :key="item.name"><div class="stat-card-title">{{item.name}}</div><div class="stat-card-value">{{item.value}}</div></div></div>
-    <div class="table-filters"><input class="input" style="max-width:250px" v-model="keyword" placeholder="搜索用户名、昵称或邮箱"><select v-model="state" class="form-select"><option value="">全部状态</option><option value="enabled">正常</option><option value="disabled">已停用</option></select><span>共 {{visible.length}} 人</span></div>
-    <div v-if="error" class="alert error">{{ error }}</div>
-    <div v-if="notice" class="alert success">{{ notice }}</div>
+    <div class="table-filters"><input class="form-input" style="max-width:250px" v-model="keyword" placeholder="搜索用户名、昵称或邮箱"><select v-model="state" class="form-select"><option value="">全部状态</option><option value="enabled">正常</option><option value="disabled">已停用</option></select><span>共 {{visible.length}} 人</span></div>
+    <div v-if="error" class="notice error">{{ error }}</div>
+    <div v-if="notice" class="notice success">{{ notice }}</div>
 
     <div v-if="loading && !users.length" class="state">加载中…</div>
     <div v-else-if="!users.length" class="empty">
@@ -47,7 +47,7 @@
               <!-- 只有管理员能改别人的，自己的不能改（后端也会挡） -->
               <select
                 v-if="u.id !== me?.id"
-                class="select select-sm"
+                class="form-select select-sm"
                 :value="u.role"
                 :disabled="busyId === u.id"
                 @change="onRoleChange(u, $event)"

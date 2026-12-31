@@ -1,6 +1,6 @@
 <template><div>
   <header class="page-head"><div><h1 class="admin-title">服务监控</h1><p class="admin-sub">每 15 秒刷新 · {{stamp || '正在读取'}} · API 统计自后端启动时起</p></div><button class="btn" :disabled="loading" @click="load">立即刷新</button></header>
-  <div v-if="error" class="alert error">{{error}}</div>
+  <div v-if="error" class="notice error">{{error}}</div>
   <template v-if="stats">
     <div class="stats-grid"><section v-for="card in cards" :key="card[0]" class="stat-card"><div class="stat-card-title">{{card[0]}}</div><div class="stat-card-value">{{card[1]}}</div></section></div>
     <section class="card"><h2>JVM 堆内存</h2><progress :value="stats.heapUsed" :max="stats.heapMax" />{{mib(stats.heapUsed)}} / {{mib(stats.heapMax)}} MiB
