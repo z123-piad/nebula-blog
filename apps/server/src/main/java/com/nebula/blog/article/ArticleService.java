@@ -287,12 +287,14 @@ public class ArticleService {
                 .orElseThrow(() -> new ArticleNotFoundException(slug));
 
         ArticleResponse prev = repository.findFirstByStatusAndPublishedAtBeforeOrderByPublishedAtDesc(
-                        Article.Status.PUBLISHED, current.getPublishedAt())
+                        Article.Status.PUBLISHED, current.getPublishedAt()).stream()
+                .findFirst()
                 .map(ArticleResponse::summaryOf)
                 .orElse(null);
 
         ArticleResponse next = repository.findFirstByStatusAndPublishedAtAfterOrderByPublishedAtAsc(
-                        Article.Status.PUBLISHED, current.getPublishedAt())
+                        Article.Status.PUBLISHED, current.getPublishedAt()).stream()
+                .findFirst()
                 .map(ArticleResponse::summaryOf)
                 .orElse(null);
 

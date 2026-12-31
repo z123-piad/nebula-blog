@@ -81,7 +81,7 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
     @Query("SELECT a FROM Article a WHERE a.status = :status "
             + "AND a.publishedAt < :publishedAt AND a.deletedAt IS NULL "
             + "ORDER BY a.publishedAt DESC")
-    Optional<Article> findFirstByStatusAndPublishedAtBeforeOrderByPublishedAtDesc(
+    java.util.List<Article> findFirstByStatusAndPublishedAtBeforeOrderByPublishedAtDesc(
             @Param("status") Article.Status status,
             @Param("publishedAt") java.time.Instant publishedAt);
 
@@ -145,7 +145,7 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
     @Query("SELECT a FROM Article a WHERE a.status = :status "
             + "AND a.publishedAt > :publishedAt AND a.deletedAt IS NULL "
             + "ORDER BY a.publishedAt ASC")
-    Optional<Article> findFirstByStatusAndPublishedAtAfterOrderByPublishedAtAsc(
+    java.util.List<Article> findFirstByStatusAndPublishedAtAfterOrderByPublishedAtAsc(
             @Param("status") Article.Status status,
             @Param("publishedAt") java.time.Instant publishedAt);
 
